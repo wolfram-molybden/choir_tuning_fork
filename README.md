@@ -1,5 +1,7 @@
 # Choir Pitch Pipe — installable PWA
 
+**Live app:** <https://wolfram-molybden.github.io/choir_tuning_fork/>
+
 An offline-first pitch pipe for choir singers. Tap the staff (or the big button) for a short
 reference note, hold for a sustained tone. Clefs, key signatures, accidentals, A4 calibration
 and a pinned "setlist" of starting notes are all included.
