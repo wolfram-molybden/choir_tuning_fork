@@ -83,8 +83,14 @@ Note names (до, ре, ми, фа, соль, ля, си) are generated separate
 | --- | --- | --- | --- |
 | `settings.title` | Settings & Sound | Настройки и звук |  |
 | `language.label` | Language | Язык |  |
+| `language.system` | System | Системный |  |
 | `language.groupAria` | Language | Язык |  |
 | `language.hint` | In Russian, note names are shown as до, ре, ми… with letter names second. | В русском интерфейсе ноты называются до, ре, ми…; буквенные названия идут вторыми. |  |
+| `theme.label` | Theme | Тема |  |
+| `theme.groupAria` | Theme | Тема |  |
+| `theme.system` | System | Системная |  |
+| `theme.light` | Light | Светлая |  |
+| `theme.dark` | Dark | Тёмная |  |
 | `tuning.a4` | A4 Reference Pitch | Эталон ля4 (A4) |  |
 | `tuning.volume` | Reference Volume | Громкость |  |
 | `tuning.tip` | Tip: Use "Pure" timbre at lower volume to discreetly check your pitch during rehearsal. | Совет: включите «Синтезаторный» тембр и убавьте громкость, чтобы тихо проверить ноту на репетиции. |  |

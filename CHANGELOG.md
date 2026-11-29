@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.1 — 2026-11-29
+
+### English
+
+- **Theme follows the system by default.** A small **System / Light / Dark** selector was added to Settings; the header sun/moon button still toggles quickly and stores a manual choice.
+- **Language follows the system by default.** English is used for every system language except Russian; Russian is selected only when the system language is Russian. Manual English/Russian choices persist, and **System** in Settings resets to automatic.
+- Existing settings are migrated: a saved manual language that differs from the system is kept; the theme starts from the system preference on the first launch of this version.
+- The repository and install URL are restored to <https://wolfram-molybden.github.io/choir_tuning_fork/>.
+
+### Русский
+
+- **Тема теперь следует системной по умолчанию.** В настройках добавлен выбор **Системная / Светлая / Тёмная**; кнопка солнца/луны в шапке по-прежнему переключает тему и запоминает ручной выбор.
+- **Язык теперь следует системному по умолчанию.** Английский используется для всех системных языков, кроме русского; русский выбирается только при русском системном языке. Ручной выбор сохраняется, а пункт **«Системный»** в настройках возвращает автоматический режим.
+- Существующие настройки переносятся: сохранённый ручной язык, отличающийся от системного, сохраняется; тема при первом запуске этой версии берётся из системных настроек.
+- Адрес репозитория и установки возвращён на <https://wolfram-molybden.github.io/choir_tuning_fork/>.
+
 ## 2.0.0 — 2026-11-29
 
 ### English

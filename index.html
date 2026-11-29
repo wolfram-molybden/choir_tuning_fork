@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="dark"><head>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="description" content="Choir pitch: tap the staff to hear the starting pitch. Built for singers who can't take a note from a fork.">
@@ -13,6 +13,20 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <title>Choir Staff Pitch</title>
+
+  <!-- Apply the saved/system theme before the first paint to avoid a flash. -->
+  <script>
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('choir_pitch_pipe_v1') || '{}');
+        var mode = saved.themeMode;
+        if (mode !== 'light' && mode !== 'dark' && mode !== 'system') mode = 'system';
+        var dark = mode === 'dark' ||
+          (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- All styling is inlined below: no CDN, no network needed after install. -->
 
@@ -689,10 +703,21 @@
       <div class="space-y-1.5">
         <div class="text-xs font-semibold" data-i18n="language.label">Language</div>
         <div class="flex items-center gap-1 theme-subtle p-1 rounded-xl" role="group" aria-label="Language" data-i18n-aria="language.groupAria">
+          <button id="btnLangSystem" type="button" data-i18n="language.system" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100">System</button>
           <button id="btnLangEn" type="button" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">English</button>
           <button id="btnLangRu" type="button" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100">Русский</button>
         </div>
         <p class="text-[11px] opacity-65" data-i18n="language.hint">In Russian, note names are shown as до, ре, ми… with letter names second.</p>
+      </div>
+
+      <!-- Theme -->
+      <div class="space-y-1.5">
+        <div class="text-xs font-semibold" data-i18n="theme.label">Theme</div>
+        <div class="flex items-center gap-1 theme-subtle p-1 rounded-xl" role="group" aria-label="Theme" data-i18n-aria="theme.groupAria">
+          <button id="btnThemeSystem" type="button" data-i18n="theme.system" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">System</button>
+          <button id="btnThemeLight" type="button" data-i18n="theme.light" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100">Light</button>
+          <button id="btnThemeDark" type="button" data-i18n="theme.dark" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100">Dark</button>
+        </div>
       </div>
 
       <!-- A4 Reference Frequency Slider -->
@@ -732,7 +757,7 @@
       <button id="btnDoneTuning" type="button" data-i18n="common.done" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
         Done
       </button>
-      <p class="text-[10px] opacity-45 text-center font-mono" id="appVersionLabel">v2.0.0</p>
+      <p class="text-[10px] opacity-45 text-center font-mono" id="appVersionLabel">v2.0.1</p>
     </div>
   </div>
 
@@ -818,7 +843,7 @@
       const DIATONIC_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
       const LETTER_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
       const SOLFEGE_MAP = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Ti' };
-      const APP_VERSION = '2.0.0';
+      const APP_VERSION = '2.0.1';
       // Russian note names use the fixed-do (French) system.
       const RU_NOTE_NAMES = { C: 'до', D: 'ре', E: 'ми', F: 'фа', G: 'соль', A: 'ля', B: 'си' };
 
@@ -891,8 +916,14 @@
           'big.help': 'Release to stop',
           'settings.title': 'Settings & Sound',
           'language.label': 'Language',
+          'language.system': 'System',
           'language.groupAria': 'Language',
           'language.hint': 'In Russian, note names are shown as до, ре, ми… with letter names second.',
+          'theme.label': 'Theme',
+          'theme.groupAria': 'Theme',
+          'theme.system': 'System',
+          'theme.light': 'Light',
+          'theme.dark': 'Dark',
           'tuning.a4': 'A4 Reference Pitch',
           'tuning.volume': 'Reference Volume',
           'tuning.tip': 'Tip: Use "Pure" timbre at lower volume to discreetly check your pitch during rehearsal.',
@@ -997,8 +1028,14 @@
           'big.help': 'Отпустить для окончания',
           'settings.title': 'Настройки и звук',
           'language.label': 'Язык',
+          'language.system': 'Системный',
           'language.groupAria': 'Язык',
           'language.hint': 'В русском интерфейсе ноты называются до, ре, ми…; буквенные названия идут вторыми.',
+          'theme.label': 'Тема',
+          'theme.groupAria': 'Тема',
+          'theme.system': 'Системная',
+          'theme.light': 'Светлая',
+          'theme.dark': 'Тёмная',
           'tuning.a4': 'Эталон ля4 (A4)',
           'tuning.volume': 'Громкость',
           'tuning.tip': 'Совет: включите «Синтезаторный» тембр и убавьте громкость, чтобы тихо проверить ноту на репетиции.',
@@ -1132,6 +1169,14 @@
       /* =========================================================================
        * 2. APPLICATION STATE
        * ========================================================================= */
+      function detectSystemLang() {
+        return ((navigator.language || 'en').toLowerCase().indexOf('ru') === 0) ? 'ru' : 'en';
+      }
+
+      function systemPrefersDark() {
+        return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      }
+
       const state = {
         clef: 'treble',
         step: 7,             // Default A4 on Treble (2nd space from bottom)
@@ -1140,8 +1185,9 @@
         timbre: 'organ',     // 'organ' | 'reed' | 'sine'
         a4Hz: 440,
         volume: 0.8,
-        darkMode: true,
-        lang: ((navigator.language || 'en').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en'),
+        themeMode: 'system', // 'system' | 'light' | 'dark'
+        langMode: 'system',  // 'system' | 'en' | 'ru'
+        lang: detectSystemLang(),
         savedNotes: []
       };
 
@@ -1157,8 +1203,24 @@
             if (parsed.timbre) state.timbre = parsed.timbre;
             if (parsed.a4Hz >= 432 && parsed.a4Hz <= 446) state.a4Hz = parsed.a4Hz;
             if (typeof parsed.volume === 'number') state.volume = parsed.volume;
-            if (typeof parsed.darkMode === 'boolean') state.darkMode = parsed.darkMode;
-            if (parsed.lang === 'ru' || parsed.lang === 'en') state.lang = parsed.lang;
+
+            if (parsed.themeMode === 'system' || parsed.themeMode === 'light' || parsed.themeMode === 'dark') {
+              state.themeMode = parsed.themeMode;
+            } else {
+              // Old versions always stored darkMode (default true); ignore it and follow the system.
+              state.themeMode = 'system';
+            }
+
+            const systemLang = detectSystemLang();
+            if (parsed.langMode === 'system' || parsed.langMode === 'en' || parsed.langMode === 'ru') {
+              state.langMode = parsed.langMode;
+            } else if (parsed.lang === 'en' || parsed.lang === 'ru') {
+              // Keep a manual choice that differs from the system language; otherwise follow the system.
+              state.langMode = parsed.lang === systemLang ? 'system' : parsed.lang;
+            } else {
+              state.langMode = 'system';
+            }
+
             if (Array.isArray(parsed.savedNotes)) state.savedNotes = parsed.savedNotes;
           } else {
             // Default starter choir setlist notes (SATB common starting pitches)
@@ -1172,6 +1234,7 @@
         } catch (err) {
           console.warn('Could not read localStorage:', err);
         }
+        state.lang = state.langMode === 'system' ? detectSystemLang() : state.langMode;
       }
 
       function persistState() {
@@ -1183,7 +1246,8 @@
             timbre: state.timbre,
             a4Hz: state.a4Hz,
             volume: state.volume,
-            darkMode: state.darkMode,
+            themeMode: state.themeMode,
+            langMode: state.langMode,
             lang: state.lang,
             savedNotes: state.savedNotes
           }));
@@ -1738,6 +1802,21 @@
         dom.headerHzBadge.textContent = fmtHzShort(state.a4Hz);
       }
 
+      function updateLanguageControls() {
+        const buttons = {
+          system: document.getElementById('btnLangSystem'),
+          en: document.getElementById('btnLangEn'),
+          ru: document.getElementById('btnLangRu')
+        };
+        for (const mode of Object.keys(buttons)) {
+          const btn = buttons[mode];
+          if (!btn) continue;
+          btn.className = `lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
+            state.langMode === mode ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
+          }`;
+        }
+      }
+
       function updateControlHighlights() {
         // Accidental buttons
         document.querySelectorAll('.acc-btn').forEach(btn => {
@@ -1747,17 +1826,8 @@
           }`;
         });
 
-        // Language buttons
-        const langEnBtn = document.getElementById('btnLangEn');
-        const langRuBtn = document.getElementById('btnLangRu');
-        if (langEnBtn && langRuBtn) {
-          langEnBtn.className = `lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
-            state.lang === 'en' ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
-          }`;
-          langRuBtn.className = `lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
-            state.lang === 'ru' ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
-          }`;
-        }
+        updateLanguageControls();
+        updateThemeControls();
 
         if (dom.selectClef) dom.selectClef.value = state.clef;
         if (dom.selectTimbre) dom.selectTimbre.value = state.timbre;
@@ -1953,28 +2023,57 @@
       /* =========================================================================
        * 8. THEME TOGGLE, TUNING MODAL & OFFLINE SINGLE-FILE DOWNLOADER
        * ========================================================================= */
+      function updateThemeControls() {
+        const buttons = {
+          system: document.getElementById('btnThemeSystem'),
+          light: document.getElementById('btnThemeLight'),
+          dark: document.getElementById('btnThemeDark')
+        };
+        for (const mode of Object.keys(buttons)) {
+          const btn = buttons[mode];
+          if (!btn) continue;
+          btn.className = `lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
+            state.themeMode === mode ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
+          }`;
+        }
+      }
+
       function applyTheme() {
         const htmlEl = document.documentElement;
         const iconSun = document.getElementById('iconSun');
         const iconMoon = document.getElementById('iconMoon');
         const themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (themeMeta) themeMeta.setAttribute('content', state.darkMode ? '#0f172a' : '#fdfbf7');
-        if (state.darkMode) {
-          htmlEl.classList.add('dark');
-          iconSun.classList.remove('hidden');
-          iconMoon.classList.add('hidden');
-        } else {
-          htmlEl.classList.remove('dark');
-          iconSun.classList.add('hidden');
-          iconMoon.classList.remove('hidden');
-        }
+        const dark = state.themeMode === 'system' ? systemPrefersDark() : state.themeMode === 'dark';
+        if (themeMeta) themeMeta.setAttribute('content', dark ? '#0f172a' : '#fdfbf7');
+        htmlEl.classList.toggle('dark', dark);
+        if (iconSun) iconSun.classList.toggle('hidden', !dark);
+        if (iconMoon) iconMoon.classList.toggle('hidden', dark);
+        updateThemeControls();
+      }
+
+      function setThemeMode(mode) {
+        if (mode !== 'system' && mode !== 'light' && mode !== 'dark') return;
+        state.themeMode = mode;
+        applyTheme();
+        persistState();
       }
 
       document.getElementById('btnThemeToggle').addEventListener('click', () => {
-        state.darkMode = !state.darkMode;
-        applyTheme();
-        persistState();
+        const dark = document.documentElement.classList.contains('dark');
+        setThemeMode(dark ? 'light' : 'dark');
       });
+      document.getElementById('btnThemeSystem').addEventListener('click', () => setThemeMode('system'));
+      document.getElementById('btnThemeLight').addEventListener('click', () => setThemeMode('light'));
+      document.getElementById('btnThemeDark').addEventListener('click', () => setThemeMode('dark'));
+
+      const colorSchemeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+      if (colorSchemeMedia) {
+        const onSystemThemeChange = () => {
+          if (state.themeMode === 'system') applyTheme();
+        };
+        if (colorSchemeMedia.addEventListener) colorSchemeMedia.addEventListener('change', onSystemThemeChange);
+        else if (colorSchemeMedia.addListener) colorSchemeMedia.addListener(onSystemThemeChange);
+      }
 
       // Tuning Modal
       const modalTuning = document.getElementById('modalTuning');
@@ -2028,19 +2127,29 @@
         renderSavedNotesBar();
       }
 
-      function setLanguage(lang) {
-        if (lang !== 'en' && lang !== 'ru') return;
-        if (state.lang === lang) return;
-        state.lang = lang;
+      function setLanguageMode(mode) {
+        if (mode !== 'system' && mode !== 'en' && mode !== 'ru') return;
+        state.langMode = mode;
+        state.lang = mode === 'system' ? detectSystemLang() : mode;
         persistState();
         applyLanguage();
       }
 
       document.getElementById('btnLang').addEventListener('click', () => {
-        setLanguage(state.lang === 'en' ? 'ru' : 'en');
+        setLanguageMode(state.lang === 'en' ? 'ru' : 'en');
       });
-      document.getElementById('btnLangEn').addEventListener('click', () => setLanguage('en'));
-      document.getElementById('btnLangRu').addEventListener('click', () => setLanguage('ru'));
+      document.getElementById('btnLangSystem').addEventListener('click', () => setLanguageMode('system'));
+      document.getElementById('btnLangEn').addEventListener('click', () => setLanguageMode('en'));
+      document.getElementById('btnLangRu').addEventListener('click', () => setLanguageMode('ru'));
+
+      window.addEventListener('languagechange', () => {
+        if (state.langMode !== 'system') return;
+        const next = detectSystemLang();
+        if (next !== state.lang) {
+          state.lang = next;
+          applyLanguage();
+        }
+      });
 
       document.getElementById('btnTuningDrawer').addEventListener('click', () => {
         updateTuningModalUI();

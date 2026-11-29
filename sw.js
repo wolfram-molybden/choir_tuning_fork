@@ -1,5 +1,5 @@
 /* Choir Pitch Pipe service worker — makes the app fully offline after first visit. */
-const CACHE_NAME = 'choir-pitch-pipe-v4';
+const CACHE_NAME = 'choir-pitch-pipe-v6';
 
 const APP_SHELL = [
   './',
