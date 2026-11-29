@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.1 — 2026-11-29
+
+### English
+
+- **New address:** the app moved to <https://wolfram-molybden.github.io/choir_pitch/>. Install from this URL. If you have the old `/choir_tuning_fork/` copy installed, uninstall it first.
+- **Install reliability.** The installed app is now labelled **Камертон** (short name) so it is easy to find in the Android app drawer; the install dialog name is bilingual.
+- Added explicit `prefer_related_applications: false` to the manifest.
+- If the native install prompt is dismissed or does nothing, the install guide now opens automatically with troubleshooting instead of leaving you on the settings screen.
+- **Troubleshooting added:** check the app drawer (Android may install the app without adding a home-screen icon), remove an old copy, or use **Chrome ⋮ → Add to Home screen** as a fallback and then the Fullscreen button.
+
+### Русский
+
+- **Новый адрес:** приложение переехало на <https://wolfram-molybden.github.io/choir_pitch/>. Устанавливайте с этого адреса. Если установлена старая копия с `/choir_tuning_fork/`, сначала удалите её.
+- **Надёжность установки.** Установленное приложение теперь называется **«Камертон»** (короткое имя), поэтому его легче найти в панели приложений Android; имя в диалоге установки двуязычное.
+- В манифест добавлено `prefer_related_applications: false`.
+- Если системное окно установки закрыто или ничего не происходит, теперь автоматически открывается инструкция с диагностикой, а не остаётся экран настроек.
+- **Добавлена диагностика:** проверьте панель приложений (Android может установить приложение без иконки на главном экране), удалите старую копию или используйте **Chrome ⋮ → «Добавить на главный экран»** как запасной вариант, а затем кнопку полноэкранного режима.
+
 ## 2.0.0 — 2026-11-29
 
 ### English
