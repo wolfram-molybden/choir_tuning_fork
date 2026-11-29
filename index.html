@@ -732,7 +732,7 @@
       <button id="btnDoneTuning" type="button" data-i18n="common.done" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
         Done
       </button>
-      <p class="text-[10px] opacity-45 text-center font-mono" id="appVersionLabel">v2.0.1</p>
+      <p class="text-[10px] opacity-45 text-center font-mono" id="appVersionLabel">v2.0.0</p>
     </div>
   </div>
 
@@ -787,14 +787,6 @@
         </div>
       </div>
 
-      <!-- Troubleshooting if the native install prompt does nothing -->
-      <div class="p-2.5 rounded-xl theme-subtle space-y-1">
-        <div class="font-semibold text-indigo-400" data-i18n="install.troubleTitle">Nothing happened?</div>
-        <p class="text-[11px] opacity-80" data-i18n="install.troubleAppDrawer">Check the app drawer / all apps. Android can install the app without adding an icon to the home screen — look for «Камертон».</p>
-        <p class="text-[11px] opacity-80" data-i18n="install.troubleOldCopy">If you installed it before, remove the old copy (Chrome ⋮ → Manage apps, or Android Settings → Apps) and try again.</p>
-        <p class="text-[11px] opacity-80" data-i18n="install.troubleShortcut">Fallback: Chrome ⋮ → "Add to Home screen". The app opens in the browser; use the Fullscreen button.</p>
-      </div>
-
       <button id="btnDoneOffline" type="button" data-i18n="common.close" class="w-full py-2.5 rounded-xl theme-subtle text-xs font-bold">
         Close
       </button>
@@ -826,7 +818,7 @@
       const DIATONIC_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
       const LETTER_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
       const SOLFEGE_MAP = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Ti' };
-      const APP_VERSION = '2.0.1';
+      const APP_VERSION = '2.0.0';
       // Russian note names use the fixed-do (French) system.
       const RU_NOTE_NAMES = { C: 'до', D: 'ре', E: 'ми', F: 'фа', G: 'соль', A: 'ля', B: 'си' };
 
@@ -921,10 +913,6 @@
           'install.helpPrompt': 'Tap the button to install. The app gets its own icon on your home screen and opens full-screen, like a native app.',
           'install.helpManual': 'No automatic install prompt is available right now. Use the manual steps below (Chrome on Android needs the page served over https://).',
           'install.helpInstalled': 'This app is already installed. It works offline any time from your home screen.',
-          'install.troubleTitle': 'Nothing happened?',
-          'install.troubleAppDrawer': 'Check the app drawer / all apps. Android can install the app without adding an icon to the home screen — look for «Камертон».',
-          'install.troubleOldCopy': 'If you installed it before, remove the old copy (Chrome ⋮ → Manage apps, or Android Settings → Apps) and try again.',
-          'install.troubleShortcut': 'Fallback: Chrome ⋮ → "Add to Home screen". The app opens in the browser; use the Fullscreen button.',
           'common.close': 'Close',
           'common.done': 'Done',
           'status.sustaining': 'Sustaining…',
@@ -1031,10 +1019,6 @@
           'install.helpPrompt': 'Нажмите кнопку, чтобы установить. На главном экране появится иконка, приложение будет открываться на весь экран.',
           'install.helpManual': 'Автоматическое предложение установки сейчас недоступно. Воспользуйтесь инструкцией ниже (Chrome на Android требует открыть страницу по https://).',
           'install.helpInstalled': 'Приложение уже установлено. Оно работает без интернета с главного экрана.',
-          'install.troubleTitle': 'Ничего не произошло?',
-          'install.troubleAppDrawer': 'Проверьте панель приложений: Android может установить приложение, не добавляя иконку на главный экран. Ищите «Камертон».',
-          'install.troubleOldCopy': 'Если приложение уже было установлено, удалите старую копию (Chrome ⋮ → «Управление приложениями» или «Настройки Android» → «Приложения») и попробуйте снова.',
-          'install.troubleShortcut': 'Запасной вариант: Chrome ⋮ → «Добавить на главный экран». Приложение откроется в браузере — нажмите кнопку полноэкранного режима.',
           'common.close': 'Закрыть',
           'common.done': 'Готово',
           'status.sustaining': 'Удержание…',
@@ -2181,27 +2165,17 @@
         modalOffline.classList.remove('flex');
       }
 
-      function showInstallHelp() {
-        if (!modalTuning.classList.contains('hidden')) closeTuningModal();
-        openOfflineModal();
-      }
-
       async function promptInstall() {
         if (!deferredInstallPrompt) {
-          showInstallHelp();
+          if (!modalTuning.classList.contains('hidden')) closeTuningModal();
+          openOfflineModal();
           return;
         }
-        const promptEvent = deferredInstallPrompt;
-        deferredInstallPrompt = null;
+        deferredInstallPrompt.prompt();
         try {
-          await promptEvent.prompt();
-          const choice = await promptEvent.userChoice;
-          if (!choice || choice.outcome !== 'accepted') {
-            showInstallHelp();
-          }
-        } catch (err) {
-          showInstallHelp();
-        }
+          await deferredInstallPrompt.userChoice;
+        } catch (err) {}
+        deferredInstallPrompt = null;
         updateInstallUi();
       }
 
@@ -2221,7 +2195,6 @@
         deferredInstallPrompt = null;
         updateInstallUi();
         closeOfflineModal();
-        if (!modalTuning.classList.contains('hidden')) closeTuningModal();
       });
 
       if (isStandalone()) updateInstallUi();

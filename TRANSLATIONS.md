@@ -110,10 +110,6 @@ Note names (до, ре, ми, фа, соль, ля, си) are generated separate
 | `install.helpPrompt` | Tap the button to install. The app gets its own icon on your home screen and opens full-screen, like a native app. | Нажмите кнопку, чтобы установить. На главном экране появится иконка, приложение будет открываться на весь экран. |  |
 | `install.helpManual` | No automatic install prompt is available right now. Use the manual steps below (Chrome on Android needs the page served over https://). | Автоматическое предложение установки сейчас недоступно. Воспользуйтесь инструкцией ниже (Chrome на Android требует открыть страницу по https://). |  |
 | `install.helpInstalled` | This app is already installed. It works offline any time from your home screen. | Приложение уже установлено. Оно работает без интернета с главного экрана. |  |
-| `install.troubleTitle` | Nothing happened? | Ничего не произошло? |  |
-| `install.troubleAppDrawer` | Check the app drawer / all apps. Android can install the app without adding an icon to the home screen — look for «Камертон». | Проверьте панель приложений: Android может установить приложение, не добавляя иконку на главный экран. Ищите «Камертон». |  |
-| `install.troubleOldCopy` | If you installed it before, remove the old copy (Chrome ⋮ → Manage apps, or Android Settings → Apps) and try again. | Если приложение уже было установлено, удалите старую копию (Chrome ⋮ → «Управление приложениями» или «Настройки Android» → «Приложения») и попробуйте снова. |  |
-| `install.troubleShortcut` | Fallback: Chrome ⋮ → "Add to Home screen". The app opens in the browser; use the Fullscreen button. | Запасной вариант: Chrome ⋮ → «Добавить на главный экран». Приложение откроется в браузере — нажмите кнопку полноэкранного режима. |  |
 
 ## Dynamic status, voice and accidental text
 
