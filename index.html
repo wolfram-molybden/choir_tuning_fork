@@ -1211,13 +1211,10 @@
               state.themeMode = 'system';
             }
 
-            const systemLang = detectSystemLang();
             if (parsed.langMode === 'system' || parsed.langMode === 'en' || parsed.langMode === 'ru') {
               state.langMode = parsed.langMode;
-            } else if (parsed.lang === 'en' || parsed.lang === 'ru') {
-              // Keep a manual choice that differs from the system language; otherwise follow the system.
-              state.langMode = parsed.lang === systemLang ? 'system' : parsed.lang;
             } else {
+              // Start from the system language on the first launch of this version.
               state.langMode = 'system';
             }
 
