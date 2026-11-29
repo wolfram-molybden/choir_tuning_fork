@@ -6,6 +6,9 @@ An offline-first pitch pipe for choir singers. Tap the staff (or the big button)
 reference note, hold for a sustained tone. Clefs, key signatures, accidentals, A4 calibration
 and a pinned "setlist" of starting notes are all included.
 
+**New in 2.0:** English/Russian interface, Russian note names first (до, ре, ми…), a much
+taller staff for precise tapping, and the new tuning-fork icon set. See [CHANGELOG.md](CHANGELOG.md).
+
 The app is a Progressive Web App: once loaded over HTTPS, Chrome on Android offers
 **Install app**, giving it a home-screen icon, full-screen launch and full offline use.
 

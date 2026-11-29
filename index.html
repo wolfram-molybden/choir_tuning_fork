@@ -2,7 +2,7 @@
 <html lang="en" class="dark"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description" content="Offline choir pitch pipe: tap the staff to hear the starting pitch. Built for singers who read sheet music.">
+  <meta name="description" content="Choir pitch: tap the staff to hear the starting pitch. Built for singers who can't take a note from a fork.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Choir Pitch">
@@ -12,7 +12,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-  <title>Choir Staff Pitch Pipe</title>
+  <title>Choir Staff Pitch</title>
 
   <!-- All styling is inlined below: no CDN, no network needed after install. -->
 
@@ -57,11 +57,12 @@
     html, body {
       margin: 0;
       padding: 0;
+      height: 100%;
       background-color: var(--bg-primary);
       color: var(--text-primary);
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       overscroll-behavior: none;
-      min-height: 100dvh;
+      overflow: hidden;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
@@ -123,21 +124,167 @@
     .app-shell {
       max-width: 540px;
       margin: 0 auto;
-      padding: 10px 12px 18px 12px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom)) 10px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 6px;
+      height: 100dvh;
       min-height: 100dvh;
-      justify-content: space-between;
+      justify-content: flex-start;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
+
+    /* One-screen layout: the staff takes all remaining vertical space */
+    .app-header,
+    .readout-card,
+    .controls-card,
+    .setlist-card,
+    .action-card {
+      flex: 0 0 auto;
+    }
+
+    .staff-card {
+      flex: 1 1 auto;
+      min-height: 160px;
+    }
+
+    .staff-head {
+      flex: 0 0 auto;
+    }
+
+    #staffTouchZone {
+      flex: 1 1 auto;
+      min-height: 120px;
+    }
+
+    #staffSvg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Compact dropdown fields */
+    .control-field {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .control-label {
+      font-size: 9px;
+      line-height: 1.1;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      font-weight: 700;
+      opacity: 0.6;
+    }
+
+    .control-select {
+      width: 100%;
+      margin-top: 1px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .control-select:focus {
+      outline: none;
+    }
+
+    .control-select option {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    /* A few utilities used by the compact layout (the inline Tailwind build
+       only contains classes that existed when it was generated). */
+    .min-w-0 { min-width: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .text-center { text-align: center; }
+    .object-cover { object-fit: cover; }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .w-8 { width: 2rem; }
+    .h-8 { height: 2rem; }
+    .w-12 { width: 3rem; }
+    .h-12 { height: 3rem; }
+    .w-1\.5 { width: 0.375rem; }
+    .h-1\.5 { height: 0.375rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-\[15px\] { font-size: 15px; }
+    .pb-0\.5 { padding-bottom: 0.125rem; }
+    .opacity-45 { opacity: 0.45; }
+    .overflow-y-auto { overflow-y: auto; }
+    .max-h-\[92dvh\] { max-height: 92dvh; }
 
     /* Respect notches / gesture bar when running as an installed app */
     @supports (padding: env(safe-area-inset-top)) {
       .app-shell {
-        padding-top: calc(10px + env(safe-area-inset-top));
-        padding-bottom: calc(18px + env(safe-area-inset-bottom));
-        padding-left: calc(12px + env(safe-area-inset-left));
-        padding-right: calc(12px + env(safe-area-inset-right));
+        padding-top: calc(8px + env(safe-area-inset-top));
+        padding-bottom: calc(8px + env(safe-area-inset-bottom));
+        padding-left: calc(10px + env(safe-area-inset-left));
+        padding-right: calc(10px + env(safe-area-inset-right));
+      }
+    }
+
+    /* Compact header: on narrow phones show icons only, keep the title on one line */
+    .header-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-subtitle {
+      line-height: 1.15;
+    }
+
+    /* Clef buttons: symbol + name on wide screens, symbol only on narrow ones */
+    .clef-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      line-height: 1.15;
+    }
+    .clef-mark {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .clef-8 {
+      font-size: 9px;
+      vertical-align: sub;
+      margin-left: -2px;
+    }
+
+    /* Accidental buttons: symbol always, word only where it fits */
+    .acc-sym {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 17px;
+      line-height: 1;
+    }
+    .acc-word { margin-left: 3px; }
+
+    @media (max-width: 520px) {
+      .btn-label { display: none; }
+      .header-subtitle { display: none; }
+      .app-shell { gap: 5px; }
+      .clef-name { display: none; }
+      .clef-mark { font-size: 20px; }
+      .pin-extra, .pin-label { display: none; }
+      .big-extra { display: none; }
+      .acc-word { display: none; }
+      .acc-sym { font-size: 20px; }
+      .setlist-label { display: none; }
+      .staff-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1px;
       }
     }
 
@@ -150,35 +297,33 @@
 <body>
   <div class="app-shell">
     
-    <!-- Top Header: App Title, Stage/Light Mode, Tuning Settings & Offline Download/Install -->
-    <header class="flex items-center justify-between gap-2 pt-1">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
-          <!-- Tuning Fork / Staff SVG Icon -->
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"></path>
-            <circle cx="6" cy="18" r="3"></circle>
-            <circle cx="18" cy="16" r="3"></circle>
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-base font-bold tracking-tight leading-none">Choir Pitch Pipe</h1>
-          <p class="text-[11px] opacity-65 mt-0.5 font-medium">Tap staff for short • Hold to sustain</p>
+    <!-- Top Header: App Title, Settings, Language, Theme, Fullscreen -->
+    <header class="app-header flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="icons/icon-192.png" alt="" class="w-8 h-8 rounded-lg shadow-md shadow-indigo-500/20 shrink-0 object-cover">
+        <div class="min-w-0">
+          <h1 class="header-title text-[15px] font-bold tracking-tight leading-none" data-i18n="app.title">Choir Pitch</h1>
+          <p class="header-subtitle text-[9px] opacity-65 mt-0.5 font-medium" data-i18n="app.subtitle">Tap staff for short • Hold to sustain</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1 shrink-0">
         <!-- Settings / Tuning Modal Button -->
-        <button id="btnTuningDrawer" type="button" aria-label="Audio &amp; Tuning Settings" class="theme-card px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 hover:opacity-90 active:scale-95 transition">
+        <button id="btnTuningDrawer" type="button" aria-label="Settings and tuning" title="Settings and tuning" data-i18n-aria="header.settingsAria" data-i18n-title="header.settingsTitle" class="theme-card px-2 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 hover:opacity-90 active:scale-95 transition">
           <svg class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
           </svg>
-          <span id="headerHzBadge">440Hz</span>
+          <span id="headerHzBadge" class="btn-label">440Hz</span>
+        </button>
+
+        <!-- Language Toggle (EN / RU) -->
+        <button id="btnLang" type="button" aria-label="Language" title="Language / Язык" data-i18n-aria="header.langAria" data-i18n-title="header.langTitle" class="theme-card px-2 py-1.5 rounded-xl text-[11px] font-extrabold text-indigo-500 hover:opacity-90 active:scale-95 transition">
+          <span id="langBtnLabel">EN</span>
         </button>
 
         <!-- Theme Toggle (Stage Dark vs Sheet Light) -->
-        <button id="btnThemeToggle" type="button" aria-label="Toggle Stage / Sheet Mode" class="theme-card p-2 rounded-xl hover:opacity-90 active:scale-95 transition" title="Toggle Stage Dark / Sheet Music Light Mode">
+        <button id="btnThemeToggle" type="button" aria-label="Toggle dark / light theme" title="Toggle dark / light theme" data-i18n-aria="header.themeAria" data-i18n-title="header.themeTitle" class="theme-card p-1.5 rounded-xl hover:opacity-90 active:scale-95 transition">
           <svg id="iconSun" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="5"></circle>
             <line x1="12" y1="1" x2="12" y2="3"></line>
@@ -195,134 +340,121 @@
           </svg>
         </button>
 
-        <!-- Install App / Offline & Home Screen Guide Button -->
-        <button id="btnInstall" type="button" aria-label="Install app" class="theme-card px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 text-indigo-500 hover:opacity-90 active:scale-95 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
+        <!-- Fullscreen (browser only; hidden in installed mode) -->
+        <button id="btnFullscreen" type="button" aria-label="Fullscreen" title="Fullscreen" data-i18n-aria="header.fullscreen" data-i18n-title="header.fullscreen" class="theme-card p-1.5 rounded-xl hover:opacity-90 active:scale-95 transition">
+          <svg id="iconExpand" class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+            <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
           </svg>
-          <span id="installBtnLabel">Install</span>
+          <svg id="iconCollapse" class="w-4 h-4 text-indigo-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3"></path>
+            <path d="M21 8h-3a2 2 0 0 1-2-2V3"></path>
+            <path d="M3 16h3a2 2 0 0 1 2 2v3"></path>
+            <path d="M16 21v-3a2 2 0 0 1 2-2h3"></path>
+          </svg>
         </button>
       </div>
     </header>
 
     <!-- Active Pitch Readout & Rehearsal Setlist Pin -->
-    <section class="theme-card rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2">
-      <div class="flex items-center gap-3">
+    <section class="readout-card theme-card rounded-xl p-2 shadow-sm flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
         <!-- Big Note Badge -->
-        <div id="noteBadgeContainer" class="w-16 h-16 rounded-2xl bg-indigo-600/15 border border-indigo-500/30 flex flex-col items-center justify-center relative overflow-hidden transition-all">
-          <span id="readoutNoteName" class="text-2xl font-extrabold tracking-tight text-indigo-500 dark:text-indigo-400 leading-none">C5</span>
-          <span id="readoutSolfege" class="text-[11px] font-bold uppercase tracking-wider opacity-75 mt-1">Do</span>
+        <div id="noteBadgeContainer" class="w-12 h-12 rounded-xl bg-indigo-600/15 border border-indigo-500/30 flex flex-col items-center justify-center relative overflow-hidden transition-all shrink-0">
+          <span id="readoutNoteName" class="text-xl font-extrabold tracking-tight text-indigo-500 dark:text-indigo-400 leading-none">C5</span>
+          <span id="readoutSolfege" class="text-[9px] font-bold uppercase tracking-wider opacity-75 mt-0.5">Do</span>
         </div>
 
         <!-- Pitch Details -->
-        <div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <span id="readoutVoiceBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Soprano</span>
-            <span id="readoutKeyStatus" class="text-[11px] font-medium opacity-70">Natural (♮)</span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1 flex-wrap">
+            <span id="readoutVoiceBadge" class="text-[10px] font-bold px-1.5 py-0 rounded-full bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Soprano</span>
+            <span id="readoutKeyStatus" class="text-[10px] font-medium opacity-70">Natural (♮)</span>
           </div>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span id="readoutFreq" class="text-sm font-mono font-semibold opacity-90">523.3 Hz</span>
-            <span id="readoutMidi" class="text-[11px] opacity-60 font-mono">MIDI 72</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="readoutFreq" class="text-xs font-mono font-semibold opacity-90">523.3 Hz</span>
+            <span id="readoutMidi" class="text-[10px] opacity-60 font-mono">MIDI 72</span>
           </div>
-          <div id="audioStatusIndicator" class="text-[11px] font-medium text-emerald-500 flex items-center gap-1 mt-0.5 opacity-0 transition-opacity duration-150">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-            <span id="audioStatusText">Sustaining pitch...</span>
+          <div id="audioStatusIndicator" class="text-[10px] font-medium text-emerald-500 flex items-center gap-1 mt-0.5 opacity-0 transition-opacity duration-150">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping"></span>
+            <span id="audioStatusText" data-i18n="status.sustaining">Sustaining pitch...</span>
           </div>
         </div>
       </div>
 
       <!-- Pin Note to Setlist Button -->
-      <button id="btnSaveNote" type="button" class="theme-subtle hover:bg-indigo-600 hover:text-white active:scale-95 transition px-3 py-2.5 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-0.5 shrink-0 border border-transparent hover:border-indigo-400">
-        <div class="flex items-center gap-1">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span>Pin Note</span>
-        </div>
-        <span class="text-[10px] opacity-65 font-normal">to Setlist</span>
+      <button id="btnSaveNote" type="button" aria-label="Pin current note to setlist" data-i18n-aria="pin.aria" class="theme-subtle hover:bg-indigo-600 hover:text-white active:scale-95 transition p-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shrink-0 border border-transparent hover:border-indigo-400">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span class="pin-label" data-i18n="pin.line1">Pin Note</span>
       </button>
     </section>
 
-    <!-- Clef & Key Signature Row -->
-    <section class="grid grid-cols-12 gap-2">
-      <!-- Clef Selector (8 cols) -->
-      <div class="col-span-8 theme-card rounded-xl p-1 flex items-center gap-1" role="group" aria-label="Clef Selector">
-        <button type="button" data-clef="treble" class="clef-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center bg-indigo-600 text-white shadow-sm">
-          <span>𝄞 Treble</span>
-          <span class="text-[9px] font-normal opacity-80">Sop / Alto</span>
-        </button>
-        <button type="button" data-clef="tenor" class="clef-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center opacity-75 hover:opacity-100">
-          <span>𝄞𝄠 Tenor 8vb</span>
-          <span class="text-[9px] font-normal opacity-75">Choral Tenor</span>
-        </button>
-        <button type="button" data-clef="bass" class="clef-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center opacity-75 hover:opacity-100">
-          <span>𝄢 Bass</span>
-          <span class="text-[9px] font-normal opacity-75">Bari / Bass</span>
-        </button>
+    <!-- Clef / Key / Timbre dropdowns + accidental override -->
+    <section class="controls-card theme-card rounded-xl px-1.5 py-1 space-y-1">
+      <div class="grid grid-cols-3 gap-1.5">
+        <label class="control-field" for="selectClef">
+          <span class="control-label" data-i18n="controls.clef">Clef</span>
+          <select id="selectClef" class="control-select">
+            <option value="treble" data-i18n="clef.treble">Treble</option>
+            <option value="tenor" data-i18n="clef.tenor">Tenor 8vb</option>
+            <option value="bass" data-i18n="clef.bass">Bass</option>
+          </select>
+        </label>
+        <label class="control-field" for="selectKeySig">
+          <span class="control-label" data-i18n="key.label">Key</span>
+          <select id="selectKeySig" class="control-select">
+            <option value="C" data-i18n="key.optC">C major</option>
+            <option value="G" data-i18n="key.optG">G major</option>
+            <option value="D" data-i18n="key.optD">D major</option>
+            <option value="A" data-i18n="key.optA">A major</option>
+            <option value="E" data-i18n="key.optE">E major</option>
+            <option value="F" data-i18n="key.optF">F major</option>
+            <option value="Bb" data-i18n="key.optBb">B♭ major</option>
+            <option value="Eb" data-i18n="key.optEb">E♭ major</option>
+            <option value="Ab" data-i18n="key.optAb">A♭ major</option>
+          </select>
+        </label>
+        <label class="control-field" for="selectTimbre">
+          <span class="control-label" data-i18n="controls.timbre">Timbre</span>
+          <select id="selectTimbre" class="control-select">
+            <option value="organ" data-i18n="timbre.organ">Organ</option>
+            <option value="reed" data-i18n="timbre.pipe">Pipe</option>
+            <option value="sine" data-i18n="timbre.pure">Pure</option>
+          </select>
+        </label>
       </div>
 
-      <!-- Key Signature Quick Selector (4 cols) -->
-      <div class="col-span-4 theme-card rounded-xl px-2.5 py-1 flex flex-col justify-center">
-        <label for="selectKeySig" class="text-[10px] font-bold uppercase tracking-wider opacity-60">Key Sig</label>
-        <select id="selectKeySig" class="bg-transparent text-xs font-bold focus:outline-none cursor-pointer mt-0.5 w-full">
-          <option value="C" class="bg-slate-900 text-white">C Maj / A min (0)</option>
-          <option value="G" class="bg-slate-900 text-white">G Maj (1♯ F♯)</option>
-          <option value="D" class="bg-slate-900 text-white">D Maj (2♯ F♯,C♯)</option>
-          <option value="A" class="bg-slate-900 text-white">A Maj (3♯ F,C,G♯)</option>
-          <option value="E" class="bg-slate-900 text-white">E Maj (4♯ F,C,G,D♯)</option>
-          <option value="F" class="bg-slate-900 text-white">F Maj (1♭ B♭)</option>
-          <option value="Bb" class="bg-slate-900 text-white">B♭ Maj (2♭ B♭,E♭)</option>
-          <option value="Eb" class="bg-slate-900 text-white">E♭ Maj (3♭ B,E,A♭)</option>
-          <option value="Ab" class="bg-slate-900 text-white">A♭ Maj (4♭ B,E,A,D♭)</option>
-        </select>
-      </div>
-    </section>
-
-    <!-- Accidental Override Selector & Timbre Pills -->
-    <section class="grid grid-cols-12 gap-2">
-      <!-- Accidental Buttons (7 cols) -->
-      <div class="col-span-7 theme-card rounded-xl p-1 flex items-center gap-1" role="group" aria-label="Accidental Selector">
-        <button type="button" data-acc="key" class="acc-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm" title="Follow Selected Key Signature">
-          Auto Key
+      <div class="flex items-center gap-1" role="group" aria-label="Accidental selector" data-i18n-aria="acc.groupAria">
+        <button type="button" data-acc="key" data-i18n="acc.auto" data-i18n-title="acc.autoTitle" class="acc-btn flex-1 h-8 py-1 rounded-lg text-[11px] font-bold transition bg-indigo-600 text-white shadow-sm" title="Follow selected key signature">
+          Auto
         </button>
-        <button type="button" data-acc="-1" class="acc-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100" title="Flat (-1 semitone)">
-          ♭ Flat
+        <button type="button" data-acc="-1" data-i18n-title="acc.flatTitle" class="acc-btn flex-1 h-8 py-1 rounded-lg text-[11px] font-bold transition opacity-75 hover:opacity-100 flex items-center justify-center" title="Flat (-1 semitone)">
+          <span class="acc-sym">♭</span><span class="acc-word" data-i18n="acc.flat">Flat</span>
         </button>
-        <button type="button" data-acc="0" class="acc-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100" title="Natural (0 semitones)">
-          ♮ Nat
+        <button type="button" data-acc="0" data-i18n-title="acc.naturalTitle" class="acc-btn flex-1 h-8 py-1 rounded-lg text-[11px] font-bold transition opacity-75 hover:opacity-100 flex items-center justify-center" title="Natural (0 semitones)">
+          <span class="acc-sym">♮</span><span class="acc-word" data-i18n="acc.natural">Nat</span>
         </button>
-        <button type="button" data-acc="1" class="acc-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100" title="Sharp (+1 semitone)">
-          ♯ Sharp
-        </button>
-      </div>
-
-      <!-- Timbre Selector (5 cols) -->
-      <div class="col-span-5 theme-card rounded-xl p-1 flex items-center gap-1" role="group" aria-label="Timbre Selector">
-        <button type="button" data-timbre="organ" class="timbre-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition bg-indigo-600 text-white shadow-sm">
-          Organ
-        </button>
-        <button type="button" data-timbre="reed" class="timbre-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition opacity-75 hover:opacity-100">
-          Pipe
-        </button>
-        <button type="button" data-timbre="sine" class="timbre-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition opacity-75 hover:opacity-100">
-          Pure
+        <button type="button" data-acc="1" data-i18n-title="acc.sharpTitle" class="acc-btn flex-1 h-8 py-1 rounded-lg text-[11px] font-bold transition opacity-75 hover:opacity-100 flex items-center justify-center" title="Sharp (+1 semitone)">
+          <span class="acc-sym">♯</span><span class="acc-word" data-i18n="acc.sharp">Sharp</span>
         </button>
       </div>
     </section>
 
     <!-- Interactive SVG Musical Staff Container -->
-    <main class="theme-card rounded-2xl p-2 shadow-sm relative overflow-hidden flex flex-col justify-center">
-      <div class="flex items-center justify-between px-2 pt-0.5 pb-1 text-[11px] opacity-65 font-medium">
+    <main class="staff-card theme-card rounded-xl p-1.5 shadow-sm relative overflow-hidden flex flex-col">
+      <div class="staff-head flex items-center justify-between px-1.5 pt-0.5 pb-0.5 text-[10px] opacity-65 font-medium">
         <span id="staffClefLabel">Treble Clef (A3–C6)</span>
-        <span>Tap note = short chime • Hold = continuous</span>
+        <span data-i18n="staff.hint">Tap note = short chime • Hold = continuous</span>
       </div>
 
       <!-- Touch-Responsive SVG Staff -->
       <div id="staffTouchZone" class="no-touch-action w-full select-none cursor-pointer relative">
-        <svg id="staffSvg" viewBox="0 0 500 280" class="w-full h-auto block" aria-label="Interactive Musical Staff">
+        <svg id="staffSvg" viewBox="0 0 500 504" preserveAspectRatio="none" class="w-full h-auto block" aria-label="Interactive musical staff" data-i18n-aria="staff.aria">
           <defs>
             <radialGradient id="noteGlowGrad" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stop-color="#6366f1" stop-opacity="0.55"></stop>
@@ -331,7 +463,7 @@
           </defs>
 
           <!-- Subtle Step Hover/Selection Highlight Band -->
-          <rect id="activeStepBand" x="12" y="111" width="476" height="14" rx="7" fill="#6366f1" fill-opacity="0.12"></rect>
+          <rect id="activeStepBand" x="12" y="241" width="476" height="22" rx="11" fill="#6366f1" fill-opacity="0.12"></rect>
 
           <!-- Right-side Diatonic Pitch Guides (rendered dynamically by JS) -->
           <g id="staffStepLabelsGroup">
@@ -440,34 +572,34 @@
 
           <!-- 5 Main Staff Lines (steps 4, 6, 8, 10, 12 where step 0 is 2nd ledger line below) -->
           <g id="mainStaffLines" stroke="var(--staff-line)" stroke-width="2" stroke-linecap="round">
-            <!-- Top line (step 12) y = 76 -->
-            <line x1="20" y1="76" x2="465" y2="76"></line>
-            <!-- 4th line (step 10) y = 104 -->
-            <line x1="20" y1="104" x2="465" y2="104"></line>
-            <!-- Middle line (step 8) y = 132 -->
-            <line x1="20" y1="132" x2="465" y2="132"></line>
-            <!-- 2nd line (step 6) y = 160 -->
-            <line x1="20" y1="160" x2="465" y2="160"></line>
-            <!-- Bottom line (step 4) y = 188 -->
-            <line x1="20" y1="188" x2="465" y2="188"></line>
+            <!-- Top line (step 12) y = 140 -->
+            <line x1="20" y1="140" x2="465" y2="140"></line>
+            <!-- 4th line (step 10) y = 196 -->
+            <line x1="20" y1="196" x2="465" y2="196"></line>
+            <!-- Middle line (step 8) y = 252 -->
+            <line x1="20" y1="252" x2="465" y2="252"></line>
+            <!-- 2nd line (step 6) y = 308 -->
+            <line x1="20" y1="308" x2="465" y2="308"></line>
+            <!-- Bottom line (step 4) y = 364 -->
+            <line x1="20" y1="364" x2="465" y2="364"></line>
           </g>
 
           <!-- Left Staff Barline -->
-          <line x1="20" y1="76" x2="20" y2="188" stroke="var(--staff-line)" stroke-width="3"></line>
+          <line id="staffBarline" x1="20" y1="140" x2="20" y2="364" stroke="var(--staff-line)" stroke-width="3"></line>
 
           <!-- Faint Permanent Guide Ledger Ticks on Far Right for easy visual targeting -->
-          <g stroke="var(--staff-ledger)" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.45">
-            <!-- Above staff: step 16 (y=20), step 14 (y=48) -->
-            <line x1="425" y1="20" x2="460" y2="20"></line>
-            <line x1="425" y1="48" x2="460" y2="48"></line>
-            <!-- Below staff: step 2 (y=216), step 0 (y=244) -->
-            <line x1="425" y1="216" x2="460" y2="216"></line>
-            <line x1="425" y1="244" x2="460" y2="244"></line>
+          <g id="staffTicks" stroke="var(--staff-ledger)" stroke-width="1.2" stroke-dasharray="3,3" opacity="0.45">
+            <!-- Above staff: step 16 (y=28), step 14 (y=84) -->
+            <line x1="425" y1="28" x2="460" y2="28"></line>
+            <line x1="425" y1="84" x2="460" y2="84"></line>
+            <!-- Below staff: step 2 (y=420), step 0 (y=476) -->
+            <line x1="425" y1="420" x2="460" y2="420"></line>
+            <line x1="425" y1="476" x2="460" y2="476"></line>
           </g>
 
           <!-- Clef Graphic Group -->
           <g id="clefSymbolGroup">
-            <text x="34" y="168" font-size="96" font-family="serif" fill="var(--staff-line)">𝄞</text>
+            <text x="34" y="330" font-size="190" font-family="serif" fill="var(--staff-line)">𝄞</text>
           </g>
 
           <!-- Key Signature Symbols on Staff -->
@@ -477,24 +609,24 @@
           <g id="activeLedgerLinesGroup" stroke="var(--staff-line)" stroke-width="2.4" stroke-linecap="round"></g>
 
           <!-- Active Notehead, Stem, Accidental & Acoustic Pulse Group -->
-          <g id="activeNoteGroup" transform="translate(250, 118)">
+          <g id="activeNoteGroup" transform="translate(300, 241)">
             <!-- Acoustic Pulse Circle (animated when oscillator plays) -->
-            <circle id="notePulseCircle" cx="0" cy="0" r="18" fill="url(#noteGlowGrad)" class="opacity-0"></circle>
-            <circle id="notePulseRing" cx="0" cy="0" r="15" fill="none" stroke="var(--note-fill)" stroke-width="2.5" class="opacity-0"></circle>
+            <circle id="notePulseCircle" cx="0" cy="0" r="23" fill="url(#noteGlowGrad)" class="opacity-0"></circle>
+            <circle id="notePulseRing" cx="0" cy="0" r="19" fill="none" stroke="var(--note-fill)" stroke-width="2.5" class="opacity-0"></circle>
 
             <!-- Accidental Glyph Left of Notehead -->
-            <text id="svgNoteAccidental" x="-26" y="8" text-anchor="middle" font-size="28" font-weight="bold" fill="var(--note-fill)" font-family="serif"></text>
+            <text id="svgNoteAccidental" x="-34" y="10" text-anchor="middle" font-size="34" font-weight="bold" fill="var(--note-fill)" font-family="serif"></text>
 
             <!-- Note Stem -->
-            <line id="svgNoteStem" x1="-12" y1="2" x2="-12" y2="48" stroke="var(--note-fill)" stroke-width="2.8" stroke-linecap="round"></line>
+            <line id="svgNoteStem" x1="-15" y1="2" x2="-15" y2="64" stroke="var(--note-fill)" stroke-width="3.2" stroke-linecap="round"></line>
 
             <!-- Tilted Elliptical Notehead -->
-            <ellipse id="svgNoteHead" cx="0" cy="0" rx="13.5" ry="9.8" transform="rotate(-18)" fill="var(--note-fill)"></ellipse>
+            <ellipse id="svgNoteHead" cx="0" cy="0" rx="16" ry="11.5" transform="rotate(-18)" fill="var(--note-fill)"></ellipse>
 
             <!-- Floating Note Pill Label next to Notehead -->
-            <g id="svgNoteFloatingTag" transform="translate(26, -6)">
-              <rect x="0" y="-11" width="54" height="22" rx="6" fill="var(--bg-card)" stroke="var(--note-fill)" stroke-width="1.5"></rect>
-              <text id="svgNoteTagText" x="27" y="4" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text-primary)">C5 • Do</text>
+            <g id="svgNoteFloatingTag" transform="translate(30, -8)">
+              <rect x="0" y="-13" width="76" height="26" rx="7" fill="var(--bg-card)" stroke="var(--note-fill)" stroke-width="1.5"></rect>
+              <text id="svgNoteTagText" x="38" y="4.5" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--text-primary)">C5 • Do</text>
             </g>
           </g>
         </svg>
@@ -502,50 +634,50 @@
     </main>
 
     <!-- Saved Notes / Rehearsal Setlist Bar -->
-    <section class="theme-card rounded-xl px-3 py-2 flex items-center gap-2">
+    <section class="setlist-card theme-card rounded-xl px-2 py-1 flex items-center gap-1.5">
       <div class="text-[11px] font-bold uppercase tracking-wider opacity-60 shrink-0 flex items-center gap-1">
         <svg class="w-3.5 h-3.5 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
         </svg>
-        <span>Setlist:</span>
+        <span class="setlist-label" data-i18n="setlist.label">Setlist:</span>
       </div>
       <div id="savedNotesContainer" class="flex items-center gap-1.5 overflow-x-auto custom-scroll py-0.5 flex-1"><div class="no-touch-action flex items-center rounded-lg theme-subtle border border-indigo-500/20 overflow-hidden shrink-0 select-none"><button type="button" class="px-2.5 py-1 text-xs font-bold hover:bg-indigo-600 hover:text-white transition flex items-center gap-1 cursor-pointer"><span>A4</span></button><button type="button" class="px-1.5 py-1 text-[10px] opacity-50 hover:opacity-100 hover:bg-red-500/20 hover:text-red-400 transition" aria-label="Remove A4">✕</button></div><div class="no-touch-action flex items-center rounded-lg theme-subtle border border-indigo-500/20 overflow-hidden shrink-0 select-none"><button type="button" class="px-2.5 py-1 text-xs font-bold hover:bg-indigo-600 hover:text-white transition flex items-center gap-1 cursor-pointer"><span>F♯4</span></button><button type="button" class="px-1.5 py-1 text-[10px] opacity-50 hover:opacity-100 hover:bg-red-500/20 hover:text-red-400 transition" aria-label="Remove F♯4">✕</button></div><div class="no-touch-action flex items-center rounded-lg theme-subtle border border-indigo-500/20 overflow-hidden shrink-0 select-none"><button type="button" class="px-2.5 py-1 text-xs font-bold hover:bg-indigo-600 hover:text-white transition flex items-center gap-1 cursor-pointer"><span>G3</span></button><button type="button" class="px-1.5 py-1 text-[10px] opacity-50 hover:opacity-100 hover:bg-red-500/20 hover:text-red-400 transition" aria-label="Remove G3">✕</button></div><div class="no-touch-action flex items-center rounded-lg theme-subtle border border-indigo-500/20 overflow-hidden shrink-0 select-none"><button type="button" class="px-2.5 py-1 text-xs font-bold hover:bg-indigo-600 hover:text-white transition flex items-center gap-1 cursor-pointer"><span>C3</span></button><button type="button" class="px-1.5 py-1 text-[10px] opacity-50 hover:opacity-100 hover:bg-red-500/20 hover:text-red-400 transition" aria-label="Remove C3">✕</button></div></div>
     </section>
 
     <!-- Dedicated Ergonomic Thumb Play / Hold Button -->
-    <section>
-      <button id="btnBigPlay" type="button" class="no-touch-action w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25 flex items-center justify-between transition-all cursor-pointer select-none">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center backdrop-blur-sm">
-            <svg id="playBtnIcon" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+    <section class="action-card">
+      <button id="btnBigPlay" type="button" class="no-touch-action w-full py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 text-white shadow-lg shadow-indigo-500/25 flex items-center justify-between transition-all cursor-pointer select-none">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center backdrop-blur-sm shrink-0">
+            <svg id="playBtnIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="6 4 20 12 6 20 6 4"></polygon>
             </svg>
           </div>
-          <div class="text-left">
-            <div class="text-base font-extrabold tracking-tight flex items-center gap-2">
-              <span>TAP</span>
-              <span class="text-xs font-normal opacity-80">(Short Pitch)</span>
+          <div class="text-left min-w-0">
+            <div class="text-sm font-extrabold tracking-tight flex items-center gap-1.5">
+              <span data-i18n="big.tap">TAP</span>
+              <span class="big-extra text-[11px] font-normal opacity-80" data-i18n="big.short">(Short Pitch)</span>
               <span class="opacity-50">•</span>
-              <span>HOLD</span>
-              <span class="text-xs font-normal opacity-80">(Sustain)</span>
+              <span data-i18n="big.hold">HOLD</span>
+              <span class="big-extra text-[11px] font-normal opacity-80" data-i18n="big.sustain">(Sustain)</span>
             </div>
-            <p id="playBtnSubtext" class="text-xs opacity-85 font-medium">Release finger to stop sustained tone</p>
+            <p id="playBtnSubtext" class="text-[10px] opacity-85 font-medium" data-i18n="big.help">Release to stop sustained tone</p>
           </div>
         </div>
-        <div class="text-right pl-2 border-l border-white/20">
-          <div id="playBtnNoteLabel" class="text-xl font-black leading-none">C5</div>
-          <div id="playBtnSolfegeLabel" class="text-[11px] font-semibold opacity-80 mt-0.5">Do • 523.3 Hz</div>
+        <div class="text-right pl-2 border-l border-white/20 shrink-0 whitespace-nowrap">
+          <div id="playBtnNoteLabel" class="text-lg font-black leading-none">C5</div>
+          <div id="playBtnSolfegeLabel" class="text-[10px] font-semibold opacity-80 mt-0.5">Do • 523.3 Hz</div>
         </div>
       </button>
     </section>
   </div>
 
-  <!-- Modal 1: Reference Tuning (432-446 Hz) & Volume Settings -->
+  <!-- Modal 1: Language, Reference Tuning (432-446 Hz) & Volume Settings -->
   <div id="modalTuning" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="theme-card rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+    <div class="theme-card rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h2 class="text-base font-bold">Choir Tuning &amp; Audio</h2>
-        <button id="btnCloseTuning" type="button" class="p-1.5 rounded-lg opacity-70 hover:opacity-100">
+        <h2 class="text-base font-bold" data-i18n="settings.title">Settings &amp; Sound</h2>
+        <button id="btnCloseTuning" type="button" aria-label="Close" data-i18n-aria="common.close" class="p-1.5 rounded-lg opacity-70 hover:opacity-100">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -553,34 +685,54 @@
         </button>
       </div>
 
+      <!-- Language -->
+      <div class="space-y-1.5">
+        <div class="text-xs font-semibold" data-i18n="language.label">Language</div>
+        <div class="flex items-center gap-1 theme-subtle p-1 rounded-xl" role="group" aria-label="Language" data-i18n-aria="language.groupAria">
+          <button id="btnLangEn" type="button" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">English</button>
+          <button id="btnLangRu" type="button" class="lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition opacity-75 hover:opacity-100">Русский</button>
+        </div>
+        <p class="text-[11px] opacity-65" data-i18n="language.hint">In Russian, note names are shown as до, ре, ми… with letter names second.</p>
+      </div>
+
       <!-- A4 Reference Frequency Slider -->
       <div class="space-y-2">
         <div class="flex justify-between text-xs font-semibold">
-          <span>A4 Reference Pitch</span>
+          <span data-i18n="tuning.a4">A4 Reference Pitch</span>
           <span id="tuningModalVal" class="text-indigo-500 font-mono font-bold">440 Hz (Standard)</span>
         </div>
         <input id="sliderA4" type="range" min="432" max="446" step="1" value="440" class="w-full accent-indigo-600 cursor-pointer">
         <div class="flex justify-between gap-1 pt-1">
-          <button type="button" data-hz="432" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">432 Hz</button>
-          <button type="button" data-hz="440" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">440 Hz</button>
-          <button type="button" data-hz="442" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">442 Hz</button>
-          <button type="button" data-hz="443" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">443 Hz</button>
+          <button type="button" data-hz="432" data-i18n="tuning.hz432" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">432 Hz</button>
+          <button type="button" data-hz="440" data-i18n="tuning.hz440" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">440 Hz</button>
+          <button type="button" data-hz="442" data-i18n="tuning.hz442" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">442 Hz</button>
+          <button type="button" data-hz="443" data-i18n="tuning.hz443" class="hz-preset flex-1 py-1 rounded-lg theme-subtle text-xs font-semibold hover:bg-indigo-600 hover:text-white transition">443 Hz</button>
         </div>
       </div>
 
       <!-- Master Volume Slider -->
       <div class="space-y-1.5">
         <div class="flex justify-between text-xs font-semibold">
-          <span>Reference Volume</span>
+          <span data-i18n="tuning.volume">Reference Volume</span>
           <span id="volumeModalVal" class="font-mono">80%</span>
         </div>
         <input id="sliderVolume" type="range" min="15" max="100" step="5" value="80" class="w-full accent-indigo-600 cursor-pointer">
-        <p class="text-[11px] opacity-65">Tip: Use "Pure" timbre at lower volume to discreetly check your pitch during rehearsal.</p>
+        <p class="text-[11px] opacity-65" data-i18n="tuning.tip">Tip: Use "Pure" timbre at lower volume to discreetly check your pitch during rehearsal.</p>
       </div>
 
-      <button id="btnDoneTuning" type="button" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
+      <button id="btnInstall" type="button" aria-label="Install app" data-i18n-aria="header.installAria" class="w-full py-2 rounded-xl theme-subtle text-xs font-bold flex items-center justify-center gap-2 hover:bg-indigo-600 hover:text-white transition">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span id="installBtnLabel" data-i18n="header.installShort">Install app</span>
+      </button>
+
+      <button id="btnDoneTuning" type="button" data-i18n="common.done" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">
         Done
       </button>
+      <p class="text-[10px] opacity-45 text-center font-mono" id="appVersionLabel">v2.0.0</p>
     </div>
   </div>
 
@@ -594,9 +746,9 @@
             <path d="M2 17l10 5 10-5"></path>
             <path d="M2 12l10 5 10-5"></path>
           </svg>
-          <span>Install on Your Phone</span>
+          <span data-i18n="install.title">Install on Your Phone</span>
         </h2>
-        <button id="btnCloseOffline" type="button" class="p-1.5 rounded-lg opacity-70 hover:opacity-100">
+        <button id="btnCloseOffline" type="button" aria-label="Close" data-i18n-aria="common.close" class="p-1.5 rounded-lg opacity-70 hover:opacity-100">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <line x1="18" y1="6" x2="6" y2="18"></line>
             <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -604,13 +756,13 @@
         </button>
       </div>
 
-      <p class="text-xs opacity-80 leading-relaxed">
+      <p class="text-xs opacity-80 leading-relaxed" data-i18n="install.description">
         This pitch pipe uses 100% built-in Web Audio synthesis with zero external sound files, so it works reliably in church basements, concert halls, and rehearsal rooms without Wi-Fi or cell service.
       </p>
 
       <!-- One-tap install (Chrome / Edge on Android) -->
       <div class="p-3 rounded-xl theme-subtle space-y-2">
-        <div class="text-xs font-bold">1. Install the App</div>
+        <div class="text-xs font-bold" data-i18n="install.step1">1. Install the App</div>
         <p id="installHelpText" class="text-[11px] opacity-75">If your browser offers an install prompt, tap the button below. The app then gets its own icon on your home screen and opens full-screen, like a native app.</p>
         <button id="btnInstallModal" type="button" style="display:none" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -624,18 +776,18 @@
 
       <!-- iOS / Android Home Screen Instructions -->
       <div class="space-y-2 text-xs">
-        <div class="font-bold">2. Or add it manually</div>
+        <div class="font-bold" data-i18n="install.step2">2. Or add it manually</div>
         <div class="p-2.5 rounded-xl theme-subtle space-y-1">
-          <div class="font-semibold text-indigo-400">Android (Chrome):</div>
-          <p class="text-[11px] opacity-80">Open this page over <strong>https://</strong>, tap the <strong>⋮ menu</strong> in the top right, then <strong>"Install app"</strong> (or "Add to Home screen").</p>
+          <div class="font-semibold text-indigo-400" data-i18n="install.androidTitle">Android (Chrome):</div>
+          <p class="text-[11px] opacity-80" data-i18n-html="install.androidBody">Open this page over <strong>https://</strong>, tap the <strong>⋮ menu</strong> in the top right, then <strong>"Install app"</strong> (or "Add to Home screen").</p>
         </div>
         <div class="p-2.5 rounded-xl theme-subtle space-y-1">
-          <div class="font-semibold text-indigo-400">iPhone / iPad (Safari):</div>
-          <p class="text-[11px] opacity-80">Tap the <strong>Share</strong> button at the bottom of Safari, scroll down, and tap <strong>"Add to Home Screen"</strong>.</p>
+          <div class="font-semibold text-indigo-400" data-i18n="install.iosTitle">iPhone / iPad (Safari):</div>
+          <p class="text-[11px] opacity-80" data-i18n-html="install.iosBody">Tap the <strong>Share</strong> button at the bottom of Safari, scroll down, and tap <strong>"Add to Home Screen"</strong>.</p>
         </div>
       </div>
 
-      <button id="btnDoneOffline" type="button" class="w-full py-2.5 rounded-xl theme-subtle text-xs font-bold">
+      <button id="btnDoneOffline" type="button" data-i18n="common.close" class="w-full py-2.5 rounded-xl theme-subtle text-xs font-bold">
         Close
       </button>
     </div>
@@ -666,6 +818,238 @@
       const DIATONIC_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
       const LETTER_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
       const SOLFEGE_MAP = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Ti' };
+      const APP_VERSION = '2.0.0';
+      // Russian note names use the fixed-do (French) system.
+      const RU_NOTE_NAMES = { C: 'до', D: 'ре', E: 'ми', F: 'фа', G: 'соль', A: 'ля', B: 'си' };
+
+      /* =========================================================================
+       * 1b. LOCALIZATION (EN / RU)
+       * ========================================================================= */
+      const I18N = {
+        en: {
+          'app.title': 'Choir Pitch',
+          'app.docTitle': 'Choir Staff Pitch',
+          'app.subtitle': 'Tap staff for short • Hold to sustain',
+          'app.description': 'Choir pitch: tap the staff to hear the starting pitch. Built for singers who can\'t take a note from a fork.',
+          'header.settingsAria': 'Settings and tuning',
+          'header.settingsTitle': 'Settings and tuning',
+          'header.themeAria': 'Toggle dark / light theme',
+          'header.themeTitle': 'Toggle dark / light theme',
+          'header.installAria': 'Install app',
+          'header.installShort': 'Install',
+          'header.langAria': 'Language',
+          'header.langTitle': 'Language / Язык',
+          'header.fullscreen': 'Fullscreen',
+          'header.exitFullscreen': 'Exit fullscreen',
+          'pin.aria': 'Pin current note to setlist',
+          'pin.line1': 'Pin Note',
+          'pin.line2': 'to Setlist',
+          'clef.groupAria': 'Clef selector',
+          'clef.treble': 'Treble',
+          'clef.trebleSub': 'Sop / Alto',
+          'clef.tenor': 'Tenor 8vb',
+          'clef.tenorSub': 'Choral Tenor',
+          'clef.bass': 'Bass',
+          'clef.bassSub': 'Bari / Bass',
+          'clef.rangeTreble': 'Treble Clef (A3–C6)',
+          'clef.rangeTenor': 'Choral Tenor 8vb (A2–C5)',
+          'clef.rangeBass': 'Bass Clef (C2–E4)',
+          'key.label': 'Key',
+          'controls.clef': 'Clef',
+          'controls.timbre': 'Timbre',
+          'key.optC': 'C major',
+          'key.optG': 'G major',
+          'key.optD': 'D major',
+          'key.optA': 'A major',
+          'key.optE': 'E major',
+          'key.optF': 'F major',
+          'key.optBb': 'B♭ major',
+          'key.optEb': 'E♭ major',
+          'key.optAb': 'A♭ major',
+          'acc.groupAria': 'Accidental selector',
+          'acc.auto': 'Auto',
+          'acc.autoTitle': 'Follow selected key signature',
+          'acc.flat': 'Flat',
+          'acc.flatTitle': 'Flat (-1 semitone)',
+          'acc.natural': 'Nat',
+          'acc.naturalTitle': 'Natural (0 semitones)',
+          'acc.sharp': 'Sharp',
+          'acc.sharpTitle': 'Sharp (+1 semitone)',
+          'timbre.groupAria': 'Timbre selector',
+          'timbre.organ': 'Organ',
+          'timbre.pipe': 'Pipe',
+          'timbre.pure': 'Pure',
+          'staff.hint': 'Tap short • Hold long',
+          'staff.aria': 'Interactive musical staff',
+          'setlist.label': 'Setlist:',
+          'setlist.empty': 'Tap + to save your repertoire starting pitches',
+          'setlist.removeAria': 'Remove {note}',
+          'big.tap': 'TAP',
+          'big.short': '(Short Pitch)',
+          'big.hold': 'HOLD',
+          'big.sustain': '(Sustain)',
+          'big.help': 'Release to stop',
+          'settings.title': 'Settings & Sound',
+          'language.label': 'Language',
+          'language.groupAria': 'Language',
+          'language.hint': 'In Russian, note names are shown as до, ре, ми… with letter names second.',
+          'tuning.a4': 'A4 Reference Pitch',
+          'tuning.volume': 'Reference Volume',
+          'tuning.tip': 'Tip: Use "Pure" timbre at lower volume to discreetly check your pitch during rehearsal.',
+          'tuning.standard': 'Standard',
+          'tuning.hz432': '432 Hz',
+          'tuning.hz440': '440 Hz',
+          'tuning.hz442': '442 Hz',
+          'tuning.hz443': '443 Hz',
+          'install.title': 'Install on Your Phone',
+          'install.description': 'This pitch pipe uses 100% built-in Web Audio synthesis with zero external sound files, so it works reliably in church basements, concert halls, and rehearsal rooms without Wi-Fi or cell service.',
+          'install.step1': '1. Install the App',
+          'install.step2': '2. Or add it manually',
+          'install.androidTitle': 'Android (Chrome):',
+          'install.androidBody': 'Open this page over <strong>https://</strong>, tap the <strong>⋮ menu</strong> in the top right, then <strong>"Install app"</strong> (or "Add to Home screen").',
+          'install.iosTitle': 'iPhone / iPad (Safari):',
+          'install.iosBody': 'Tap the <strong>Share</strong> button at the bottom of Safari, scroll down, and tap <strong>"Add to Home Screen"</strong>.',
+          'install.button': 'Install Choir Pitch Pipe',
+          'install.helpPrompt': 'Tap the button to install. The app gets its own icon on your home screen and opens full-screen, like a native app.',
+          'install.helpManual': 'No automatic install prompt is available right now. Use the manual steps below (Chrome on Android needs the page served over https://).',
+          'install.helpInstalled': 'This app is already installed. It works offline any time from your home screen.',
+          'common.close': 'Close',
+          'common.done': 'Done',
+          'status.sustaining': 'Sustaining…',
+          'status.tapHold': 'Playing…',
+          'status.sustainRelease': 'Sustaining…',
+          'status.short': 'Short note',
+          'voice.soprano': 'Soprano',
+          'voice.sopranoAlto': 'Soprano / Alto',
+          'voice.altoTenor': 'Alto / Tenor',
+          'voice.tenorBaritone': 'Tenor / Baritone',
+          'voice.baritoneBass': 'Baritone / Bass',
+          'voice.choirRange': 'Choir range',
+          'accStatus.natural': 'Natural (♮)',
+          'accStatus.naturalOverride': 'Natural (♮ override)',
+          'accStatus.sharpKey': 'Sharp (♯ in {key})',
+          'accStatus.sharpOverride': 'Sharp (♯ override)',
+          'accStatus.flatKey': 'Flat (♭ in {key})',
+          'accStatus.flatOverride': 'Flat (♭ override)'
+        },
+        ru: {
+          'app.title': 'Хоровой камертон',
+          'app.docTitle': 'Хоровой камертон',
+          'app.subtitle': 'Одно нажатие для короткого звука • Держать для долгого',
+          'app.description': 'Хоровой камертон: нажатие на нотный стан даёт первую ноту. Для хористов, не отстраивающихся от стандартного камертона.',
+          'header.settingsAria': 'Настройки',
+          'header.settingsTitle': 'Настройки',
+          'header.themeAria': 'Ночной / дневной режим',
+          'header.themeTitle': 'Ночной / дневной режим',
+          'header.installAria': 'Установить приложение',
+          'header.installShort': 'Установить',
+          'header.langAria': 'Язык',
+          'header.langTitle': 'Язык',
+          'header.fullscreen': 'Полный экран',
+          'header.exitFullscreen': 'Выйти из полноэкранного',
+          'pin.aria': 'Закрепить текущую ноту в списке',
+          'pin.line1': 'Закрепить',
+          'pin.line2': 'в список',
+          'clef.groupAria': 'Выбор ключа',
+          'clef.treble': 'Скрипичный',
+          'clef.trebleSub': 'Сопр./Альт',
+          'clef.tenor': 'Тенор',
+          'clef.tenorSub': 'Хор. тенор',
+          'clef.bass': 'Басовый',
+          'clef.bassSub': 'Бар./Бас',
+          'clef.rangeTreble': 'Скрипичный ключ (ля3–до6)',
+          'clef.rangeTenor': 'Хоровой тенор 8vb (ля2–до5)',
+          'clef.rangeBass': 'Басовый ключ (до2–ми4)',
+          'key.label': 'Тональность',
+          'controls.clef': 'Ключ',
+          'controls.timbre': 'Тембр',
+          'key.optC': 'До мажор',
+          'key.optG': 'Соль мажор',
+          'key.optD': 'Ре мажор',
+          'key.optA': 'Ля мажор',
+          'key.optE': 'Ми мажор',
+          'key.optF': 'Фа мажор',
+          'key.optBb': 'Си♭ мажор',
+          'key.optEb': 'Ми♭ мажор',
+          'key.optAb': 'Ля♭ мажор',
+          'acc.groupAria': 'Выбор знака альтерации',
+          'acc.auto': 'Авто',
+          'acc.autoTitle': 'Следовать выбранной тональности',
+          'acc.flat': 'Бемоль',
+          'acc.flatTitle': 'Бемоль (−1 полутон)',
+          'acc.natural': 'Бекар',
+          'acc.naturalTitle': 'Бекар (0 полутонов)',
+          'acc.sharp': 'Диез',
+          'acc.sharpTitle': 'Диез (+1 полутон)',
+          'timbre.groupAria': 'Выбор тембра',
+          'timbre.organ': 'Орган',
+          'timbre.pipe': 'Духовой',
+          'timbre.pure': 'Синтезатор',
+          'staff.hint': 'Одно нажатие для короткого звука • Держать для долгого',
+          'staff.aria': 'Интерактивный нотный стан',
+          'setlist.label': 'Список:',
+          'setlist.empty': 'Нажмите +, чтобы сохранить начальные ноты',
+          'setlist.removeAria': 'Удалить {note}',
+          'big.tap': 'НАЖАТЬ',
+          'big.short': '(Короткий звук)',
+          'big.hold': 'ДЕРЖАТЬ',
+          'big.sustain': '(Непрерывно)',
+          'big.help': 'Отпустить для окончания',
+          'settings.title': 'Настройки и звук',
+          'language.label': 'Язык',
+          'language.groupAria': 'Язык',
+          'language.hint': 'В русском интерфейсе ноты называются до, ре, ми…; буквенные названия идут вторыми.',
+          'tuning.a4': 'Эталон ля4 (A4)',
+          'tuning.volume': 'Громкость',
+          'tuning.tip': 'Совет: включите «Синтезаторный» тембр и убавьте громкость, чтобы тихо проверить ноту на репетиции.',
+          'tuning.standard': 'стандарт',
+          'tuning.hz432': '432 Гц',
+          'tuning.hz440': '440 Гц',
+          'tuning.hz442': '442 Гц',
+          'tuning.hz443': '443 Гц',
+          'install.title': 'Установка на телефон',
+          'install.description': 'Приложение синтезирует звук через Web Audio и не использует внешние аудиофайлы, поэтому надёжно работает в подвале церкви, концертном зале и на репетиции без Wi-Fi и мобильной связи.',
+          'install.step1': '1. Установите приложение',
+          'install.step2': '2. Или добавьте вручную',
+          'install.androidTitle': 'Android (Chrome):',
+          'install.androidBody': 'Откройте эту страницу по <strong>https://</strong>, нажмите <strong>⋮ меню</strong> в правом верхнем углу и выберите <strong>«Установить приложение»</strong> (или «Добавить на главный экран»).',
+          'install.iosTitle': 'iPhone / iPad (Safari):',
+          'install.iosBody': 'Нажмите <strong>«Поделиться»</strong> внизу Safari, пролистайте вниз и выберите <strong>«На экран „Домой“»</strong>.',
+          'install.button': 'Установить приложение',
+          'install.helpPrompt': 'Нажмите кнопку, чтобы установить. На главном экране появится иконка, приложение будет открываться на весь экран.',
+          'install.helpManual': 'Автоматическое предложение установки сейчас недоступно. Воспользуйтесь инструкцией ниже (Chrome на Android требует открыть страницу по https://).',
+          'install.helpInstalled': 'Приложение уже установлено. Оно работает без интернета с главного экрана.',
+          'common.close': 'Закрыть',
+          'common.done': 'Готово',
+          'status.sustaining': 'Удержание…',
+          'status.tapHold': 'Звучит…',
+          'status.sustainRelease': 'Удержание…',
+          'status.short': 'Короткая нота',
+          'voice.soprano': 'Сопрано',
+          'voice.sopranoAlto': 'Сопрано / Альт',
+          'voice.altoTenor': 'Альт / Тенор',
+          'voice.tenorBaritone': 'Тенор / Баритон',
+          'voice.baritoneBass': 'Баритон / Бас',
+          'voice.choirRange': 'Хоровой диапазон',
+          'accStatus.natural': 'Бекар (♮)',
+          'accStatus.naturalOverride': 'Бекар (♮ вручную)',
+          'accStatus.sharpKey': 'Диез (♯ по тональности {key})',
+          'accStatus.sharpOverride': 'Диез (♯ вручную)',
+          'accStatus.flatKey': 'Бемоль (♭ по тональности {key})',
+          'accStatus.flatOverride': 'Бемоль (♭ вручную)'
+        }
+      };
+
+      function t(key, vars) {
+        const table = I18N[state.lang] || I18N.en;
+        let text = table[key];
+        if (typeof text !== 'string') text = I18N.en[key];
+        if (typeof text !== 'string') return key;
+        if (vars) {
+          text = text.replace(/\{(\w+)\}/g, (m, name) => (vars[name] !== undefined ? vars[name] : m));
+        }
+        return text;
+      }
 
       // Clef definitions anchored at step 0 (2nd ledger line below staff)
       const CLEF_CONFIG = {
@@ -673,22 +1057,19 @@
           name: 'Treble Clef (A3–C6)',
           // Step 4 is E4 -> Step 2 is C4 -> Step 0 is A3
           baseLetterIndex: 5, // 'A'
-          baseOctave: 3,
-          defaultStep: 9 // A4 (2nd space)
+          baseOctave: 3
         },
         tenor: {
           name: 'Choral Tenor 8vb (A2–C5)',
           // Sounding 1 octave below Treble: Step 4 is E3 -> Step 2 is C3 -> Step 0 is A2
           baseLetterIndex: 5, // 'A'
-          baseOctave: 2,
-          defaultStep: 9 // A3
+          baseOctave: 2
         },
         bass: {
           name: 'Bass Clef (C2–E4)',
           // Step 4 is G2 -> Step 2 is E2 -> Step 0 is C2
           baseLetterIndex: 0, // 'C'
-          baseOctave: 2,
-          defaultStep: 10 //D3 or A3 (step 12 is A3)
+          baseOctave: 2
         }
       };
 
@@ -706,15 +1087,13 @@
         Ab: { alters: { B: -1, E: -1, A: -1, D: -1 }, label: 'A♭ Major (4♭)', symbol: '♭', trebleSteps: [8, 11, 7, 10], bassSteps: [6, 9, 5, 8] }
       };
 
-      // SVG geometry constants: 17 steps (0..16), 14px per diatonic step
-      // Step 16 (top 2nd ledger) -> y = 20
-      // Step 12 (top line)       -> y = 76
-      // Step 8  (middle line)    -> y = 132
-      // Step 4  (bottom line)    -> y = 188
-      // Step 0  (bottom 2nd led) -> y = 244
-      const STEP_Y_TOP = 20;
-      const STEP_SPACING = 14;
+      // SVG geometry: 17 diatonic steps (0..16). The vertical scale is
+      // recalculated to fill the available staff card (see updateStaffGeometry).
+      let STEP_Y_TOP = 28;
+      let STEP_SPACING = 28;
       const TOTAL_STEPS = 17;
+      let SVG_HEIGHT = STEP_Y_TOP * 2 + (TOTAL_STEPS - 1) * STEP_SPACING;
+      const NOTE_X = 300;
 
       function stepToY(step) {
         return STEP_Y_TOP + (16 - step) * STEP_SPACING;
@@ -725,18 +1104,44 @@
         return Math.max(0, Math.min(16, rawStep));
       }
 
+      function clefRangeName(clefKey) {
+        if (clefKey === 'tenor') return t('clef.rangeTenor');
+        if (clefKey === 'bass') return t('clef.rangeBass');
+        return t('clef.rangeTreble');
+      }
+
+      // Note naming: in Russian the fixed-do (French) names come first,
+      // with the letter name second. In English it is the other way round.
+      function primaryNoteName(pitch) {
+        return state.lang === 'ru' ? pitch.ruName : pitch.latinName;
+      }
+
+      function secondaryNoteName(pitch) {
+        return state.lang === 'ru' ? pitch.latinName : pitch.solfege;
+      }
+
+      function fmtFrequency(hz) {
+        const value = hz.toFixed(1);
+        return state.lang === 'ru' ? `${value.replace('.', ',')} Гц` : `${value} Hz`;
+      }
+
+      function fmtHzShort(hz) {
+        return state.lang === 'ru' ? `${hz} Гц` : `${hz}Hz`;
+      }
+
       /* =========================================================================
        * 2. APPLICATION STATE
        * ========================================================================= */
       const state = {
         clef: 'treble',
-        step: 9,             // Default A4 on Treble (step 9 = 2nd space)
+        step: 7,             // Default A4 on Treble (2nd space from bottom)
         accidentalMode: 'key', // 'key' | -1 | 0 | 1
         keySignature: 'C',
         timbre: 'organ',     // 'organ' | 'reed' | 'sine'
         a4Hz: 440,
         volume: 0.8,
         darkMode: true,
+        lang: ((navigator.language || 'en').toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en'),
         savedNotes: []
       };
 
@@ -753,13 +1158,14 @@
             if (parsed.a4Hz >= 432 && parsed.a4Hz <= 446) state.a4Hz = parsed.a4Hz;
             if (typeof parsed.volume === 'number') state.volume = parsed.volume;
             if (typeof parsed.darkMode === 'boolean') state.darkMode = parsed.darkMode;
+            if (parsed.lang === 'ru' || parsed.lang === 'en') state.lang = parsed.lang;
             if (Array.isArray(parsed.savedNotes)) state.savedNotes = parsed.savedNotes;
           } else {
             // Default starter choir setlist notes (SATB common starting pitches)
             state.savedNotes = [
-              { clef: 'treble', step: 9, acc: 0, key: 'C', label: 'A4' },
-              { clef: 'treble', step: 7, acc: 1, key: 'G', label: 'F♯4' },
-              { clef: 'tenor', step: 8, acc: 0, key: 'C', label: 'G3' },
+              { clef: 'treble', step: 7, acc: 0, key: 'C', label: 'A4' },
+              { clef: 'treble', step: 5, acc: 1, key: 'G', label: 'F♯4' },
+              { clef: 'tenor', step: 6, acc: 0, key: 'C', label: 'G3' },
               { clef: 'bass', step: 7, acc: 0, key: 'C', label: 'C3' }
             ];
           }
@@ -778,6 +1184,7 @@
             a4Hz: state.a4Hz,
             volume: state.volume,
             darkMode: state.darkMode,
+            lang: state.lang,
             savedNotes: state.savedNotes
           }));
         } catch (err) {
@@ -812,11 +1219,15 @@
         }
 
         const accSymbol = effectiveAcc === 1 ? '♯' : (effectiveAcc === -1 ? '♭' : '');
-        const accStatusText = effectiveAcc === 1
-          ? (isFromKeySig ? `Sharp (♯ in ${keySig})` : 'Sharp (♯ override)')
-          : effectiveAcc === -1
-            ? (isFromKeySig ? `Flat (♭ in ${keySig})` : 'Flat (♭ override)')
-            : (keyMap[letter] ? 'Natural (♮ override)' : 'Natural (♮)');
+        let accStatusKey = 'accStatus.natural';
+        if (effectiveAcc === 1) {
+          accStatusKey = isFromKeySig ? 'accStatus.sharpKey' : 'accStatus.sharpOverride';
+        } else if (effectiveAcc === -1) {
+          accStatusKey = isFromKeySig ? 'accStatus.flatKey' : 'accStatus.flatOverride';
+        } else if (keyMap[letter]) {
+          accStatusKey = 'accStatus.naturalOverride';
+        }
+        const accStatusText = t(accStatusKey, { key: keySig });
 
         // Calculate MIDI note number (C4 = 60, A4 = 69)
         const midi = (octave + 1) * 12 + LETTER_TO_SEMITONE[letter] + effectiveAcc;
@@ -833,18 +1244,21 @@
         }
 
         // Determine comfortable Choir Voice Part classification based on MIDI pitch
-        let voicePart = 'Choir Range';
+        let voiceKey = 'voice.choirRange';
         if (midi >= 67) {
-          voicePart = 'Soprano';
+          voiceKey = 'voice.soprano';
         } else if (midi >= 60) {
-          voicePart = 'Soprano / Alto';
+          voiceKey = 'voice.sopranoAlto';
         } else if (midi >= 53) {
-          voicePart = 'Alto / Tenor';
+          voiceKey = 'voice.altoTenor';
         } else if (midi >= 47) {
-          voicePart = 'Tenor / Baritone';
+          voiceKey = 'voice.tenorBaritone';
         } else {
-          voicePart = 'Baritone / Bass';
+          voiceKey = 'voice.baritoneBass';
         }
+
+        const latinName = `${letter}${accSymbol}${octave}`;
+        const ruName = `${RU_NOTE_NAMES[letter]}${accSymbol}${octave}`;
 
         return {
           letter,
@@ -852,11 +1266,13 @@
           effectiveAcc,
           accSymbol,
           accStatusText,
-          noteName: `${letter}${accSymbol}${octave}`,
+          noteName: latinName,
+          latinName,
+          ruName,
           solfege,
           midi,
           frequency,
-          voicePart
+          voiceKey
         };
       }
 
@@ -1002,7 +1418,7 @@
         }
 
         activeVoice = { oscillators, masterGain };
-        setVisualAudioActive(true, 'Tap / Hold active...');
+        setVisualAudioActive(true, t('status.tapHold'));
       }
 
       // Updates frequency smoothly if user slides finger vertically across staff while holding
@@ -1030,7 +1446,7 @@
         if (pressTimerId) clearTimeout(pressTimerId);
         pressTimerId = setTimeout(() => {
           if (isPointerDown && activeVoice) {
-            setVisualAudioActive(true, 'Sustaining (release to stop)');
+            setVisualAudioActive(true, t('status.sustainRelease'));
           }
         }, SHORT_TAP_THRESHOLD_MS);
       }
@@ -1048,7 +1464,7 @@
         if (elapsed < SHORT_TAP_THRESHOLD_MS) {
           // Short tap: keep sounding smoothly for 0.65s total then gentle decay
           const remainingMs = Math.max(120, SHORT_NOTE_DURATION_MS - elapsed);
-          setVisualAudioActive(true, 'Short reference note');
+          setVisualAudioActive(true, t('status.short'));
           if (autoStopTimerId) clearTimeout(autoStopTimerId);
           autoStopTimerId = setTimeout(() => {
             stopActiveVoice(0.22);
@@ -1065,6 +1481,9 @@
       const dom = {
         staffSvg: document.getElementById('staffSvg'),
         staffTouchZone: document.getElementById('staffTouchZone'),
+        mainStaffLines: document.getElementById('mainStaffLines'),
+        staffBarline: document.getElementById('staffBarline'),
+        staffTicks: document.getElementById('staffTicks'),
         clefSymbolGroup: document.getElementById('clefSymbolGroup'),
         keySigSymbolsGroup: document.getElementById('keySigSymbolsGroup'),
         staffStepLabelsGroup: document.getElementById('staffStepLabelsGroup'),
@@ -1072,6 +1491,7 @@
         activeLedgerLinesGroup: document.getElementById('activeLedgerLinesGroup'),
         activeNoteGroup: document.getElementById('activeNoteGroup'),
         svgNoteAccidental: document.getElementById('svgNoteAccidental'),
+        svgNoteHead: document.getElementById('svgNoteHead'),
         svgNoteStem: document.getElementById('svgNoteStem'),
         svgNoteTagText: document.getElementById('svgNoteTagText'),
         notePulseCircle: document.getElementById('notePulseCircle'),
@@ -1089,7 +1509,12 @@
         playBtnSolfegeLabel: document.getElementById('playBtnSolfegeLabel'),
         btnBigPlay: document.getElementById('btnBigPlay'),
         savedNotesContainer: document.getElementById('savedNotesContainer'),
+        selectClef: document.getElementById('selectClef'),
         selectKeySig: document.getElementById('selectKeySig'),
+        selectTimbre: document.getElementById('selectTimbre'),
+        btnFullscreen: document.getElementById('btnFullscreen'),
+        iconExpand: document.getElementById('iconExpand'),
+        iconCollapse: document.getElementById('iconCollapse'),
         headerHzBadge: document.getElementById('headerHzBadge')
       };
 
@@ -1110,21 +1535,90 @@
         }
       }
 
+      /* The staff fills the space left by the controls. Its internal vertical
+         scale is recalculated from the actual rendered aspect ratio so the
+         clefs, ledger lines and tap zones always line up. */
+      function renderStaffFrame() {
+        const lineSteps = [12, 10, 8, 6, 4];
+        [...dom.mainStaffLines.querySelectorAll('line')].forEach((line, i) => {
+          const y = String(stepToY(lineSteps[i]));
+          line.setAttribute('y1', y);
+          line.setAttribute('y2', y);
+        });
+        dom.staffBarline.setAttribute('y1', String(stepToY(12)));
+        dom.staffBarline.setAttribute('y2', String(stepToY(4)));
+
+        const tickSteps = [16, 14, 2, 0];
+        [...dom.staffTicks.querySelectorAll('line')].forEach((line, i) => {
+          const y = String(stepToY(tickSteps[i]));
+          line.setAttribute('y1', y);
+          line.setAttribute('y2', y);
+        });
+      }
+
+      function applyStaffScale() {
+        const s = STEP_SPACING / 28;
+        dom.svgNoteHead.setAttribute('rx', String(16 * s));
+        dom.svgNoteHead.setAttribute('ry', String(11.5 * s));
+        dom.svgNoteStem.setAttribute('stroke-width', String(3.2 * s));
+        dom.svgNoteAccidental.setAttribute('x', String(-28 * s));
+        dom.svgNoteAccidental.setAttribute('y', String(10 * s));
+        dom.svgNoteAccidental.setAttribute('font-size', String(34 * s));
+        dom.notePulseCircle.setAttribute('r', String(23 * s));
+        dom.notePulseRing.setAttribute('r', String(19 * s));
+        dom.notePulseRing.setAttribute('stroke-width', String(2.5 * s));
+      }
+
+      function updateStaffGeometry() {
+        const rect = dom.staffTouchZone.getBoundingClientRect();
+        if (rect.width < 60 || rect.height < 40) return;
+
+        const newHeight = Math.round((rect.height / rect.width) * 500);
+        if (Math.abs(newHeight - SVG_HEIGHT) < 2) return;
+
+        SVG_HEIGHT = newHeight;
+        STEP_Y_TOP = SVG_HEIGHT * 0.055;
+        STEP_SPACING = (SVG_HEIGHT - STEP_Y_TOP * 2) / (TOTAL_STEPS - 1);
+
+        dom.staffSvg.setAttribute('viewBox', `0 0 500 ${SVG_HEIGHT}`);
+        dom.staffSvg.setAttribute('preserveAspectRatio', 'none');
+        renderStaffFrame();
+        applyStaffScale();
+        renderClefAndKeySignature();
+        renderActiveNoteAndReadout();
+      }
+
+      let staffResizeRaf = null;
+      function scheduleStaffResize() {
+        if (staffResizeRaf) cancelAnimationFrame(staffResizeRaf);
+        staffResizeRaf = requestAnimationFrame(() => {
+          staffResizeRaf = null;
+          updateStaffGeometry();
+        });
+      }
+
+
       function renderClefAndKeySignature() {
+        // Scale vertical elements with the available staff height.
+        const scale = STEP_SPACING / 28;
+        const staffCenter = (stepToY(12) + stepToY(4)) / 2;
+        const trebleFont = Math.min(210, 190 * scale);
+        const bassFont = Math.min(185, 148 * scale);
+
         // 1. Render Clef Symbol on Left of Staff
         let clefMarkup = '';
         if (state.clef === 'treble') {
           clefMarkup = `
-            <text x="34" y="168" font-size="96" font-family="serif" fill="var(--staff-line)">𝄞</text>
+            <text x="34" y="${staffCenter + trebleFont * 0.326}" font-size="${trebleFont}" font-family="serif" fill="var(--staff-line)">𝄞</text>
           `;
         } else if (state.clef === 'tenor') {
           clefMarkup = `
-            <text x="34" y="168" font-size="96" font-family="serif" fill="var(--staff-line)">𝄞</text>
-            <text x="54" y="213" text-anchor="middle" font-size="17" font-weight="800" font-family="sans-serif" fill="var(--note-fill)">8</text>
+            <text x="34" y="${staffCenter + trebleFont * 0.326}" font-size="${trebleFont}" font-family="serif" fill="var(--staff-line)">𝄞</text>
+            <text x="${34 + trebleFont * 0.16}" y="${stepToY(4) + STEP_SPACING * 2.64}" text-anchor="middle" font-size="${Math.min(32, 26 * scale)}" font-weight="800" font-family="sans-serif" fill="var(--note-fill)">8</text>
           `;
         } else {
           clefMarkup = `
-            <text x="34" y="150" font-size="74" font-family="serif" fill="var(--staff-line)">𝄢</text>
+            <text x="34" y="${staffCenter + bassFont * 0.338}" font-size="${bassFont}" font-family="serif" fill="var(--staff-line)">𝄢</text>
           `;
         }
         dom.clefSymbolGroup.innerHTML = clefMarkup;
@@ -1132,15 +1626,18 @@
         // 2. Render Key Signature Sharps/Flats next to Clef
         const keyInfo = KEY_SIGNATURES[state.keySignature] || KEY_SIGNATURES.C;
         const steps = state.clef === 'bass' ? keyInfo.bassSteps : keyInfo.trebleSteps;
+        const keyFont = Math.min(40, 34 * scale);
+        const keyGap = Math.max(18, keyFont * 0.56);
         let keySvg = '';
         steps.forEach((st, idx) => {
-          const xPos = 96 + idx * 16;
-          const yPos = stepToY(st) + 7;
-          keySvg += `<text x="${xPos}" y="${yPos}" font-size="23" font-weight="bold" font-family="serif" fill="var(--staff-line)">${keyInfo.symbol}</text>`;
+          const xPos = 158 + idx * keyGap;
+          const yPos = stepToY(st) + keyFont * 0.32;
+          keySvg += `<text x="${xPos}" y="${yPos}" font-size="${keyFont}" font-weight="bold" font-family="serif" fill="var(--staff-line)">${keyInfo.symbol}</text>`;
         });
         dom.keySigSymbolsGroup.innerHTML = keySvg;
 
         // 3. Render Right-Margin Quick Reference Labels for every line and ledger line
+        const labelFont = Math.min(13, Math.max(9.5, 9.5 * scale));
         let labelsSvg = '';
         for (let st = 0; st < TOTAL_STEPS; st++) {
           const y = stepToY(st);
@@ -1149,9 +1646,9 @@
           const isSelected = st === state.step;
 
           labelsSvg += `
-            <g transform="translate(476, ${y})">
-              <text x="0" y="3.5" text-anchor="middle" font-size="${isSelected ? '11' : '9.5'}" font-weight="${isSelected ? '800' : (isLine ? '700' : '500')}" fill="${isSelected ? 'var(--note-fill)' : 'var(--text-secondary)'}" opacity="${isSelected ? '1' : (isLine ? '0.85' : '0.55')}">
-                ${pitch.letter}${pitch.accSymbol}${pitch.octave}
+            <g transform="translate(481, ${y})">
+              <text x="0" y="${labelFont * 0.36}" text-anchor="middle" font-size="${isSelected ? labelFont + 1.5 : labelFont}" font-weight="${isSelected ? '800' : (isLine ? '700' : '500')}" fill="${isSelected ? 'var(--note-fill)' : 'var(--text-secondary)'}" opacity="${isSelected ? '1' : (isLine ? '0.85' : '0.55')}">
+                ${primaryNoteName(pitch)}
               </text>
             </g>
           `;
@@ -1162,26 +1659,31 @@
       function renderActiveNoteAndReadout() {
         const pitch = computePitchData(state.clef, state.step, state.accidentalMode, state.keySignature);
         const y = stepToY(state.step);
-        const noteX = 250;
+        const scale = STEP_SPACING / 28;
+        const noteX = NOTE_X;
 
         // Move highlight band
-        dom.activeStepBand.setAttribute('y', String(y - 7));
+        const bandHeight = STEP_SPACING * 0.8;
+        dom.activeStepBand.setAttribute('y', String(y - bandHeight / 2));
+        dom.activeStepBand.setAttribute('height', String(bandHeight));
+        dom.activeStepBand.setAttribute('rx', String(bandHeight / 2));
 
         // Render Ledger Lines if step <= 2 or step >= 14
+        const ledgerHalf = 30 * scale;
         let ledgerSvg = '';
         if (state.step <= 2) {
-          // Step 2 is 1st ledger line below (y=216)
-          ledgerSvg += `<line x1="${noteX - 24}" y1="${stepToY(2)}" x2="${noteX + 24}" y2="${stepToY(2)}" />`;
+          // Step 2 is 1st ledger line below
+          ledgerSvg += `<line x1="${noteX - ledgerHalf}" y1="${stepToY(2)}" x2="${noteX + ledgerHalf}" y2="${stepToY(2)}" />`;
           if (state.step === 0) {
-            // Step 0 is 2nd ledger line below (y=244)
-            ledgerSvg += `<line x1="${noteX - 24}" y1="${stepToY(0)}" x2="${noteX + 24}" y2="${stepToY(0)}" />`;
+            // Step 0 is 2nd ledger line below
+            ledgerSvg += `<line x1="${noteX - ledgerHalf}" y1="${stepToY(0)}" x2="${noteX + ledgerHalf}" y2="${stepToY(0)}" />`;
           }
         } else if (state.step >= 14) {
-          // Step 14 is 1st ledger line above (y=48)
-          ledgerSvg += `<line x1="${noteX - 24}" y1="${stepToY(14)}" x2="${noteX + 24}" y2="${stepToY(14)}" />`;
+          // Step 14 is 1st ledger line above
+          ledgerSvg += `<line x1="${noteX - ledgerHalf}" y1="${stepToY(14)}" x2="${noteX + ledgerHalf}" y2="${stepToY(14)}" />`;
           if (state.step === 16) {
-            // Step 16 is 2nd ledger line above (y=20)
-            ledgerSvg += `<line x1="${noteX - 24}" y1="${stepToY(16)}" x2="${noteX + 24}" y2="${stepToY(16)}" />`;
+            // Step 16 is 2nd ledger line above
+            ledgerSvg += `<line x1="${noteX - ledgerHalf}" y1="${stepToY(16)}" x2="${noteX + ledgerHalf}" y2="${stepToY(16)}" />`;
           }
         }
         dom.activeLedgerLinesGroup.innerHTML = ledgerSvg;
@@ -1190,16 +1692,18 @@
         dom.activeNoteGroup.setAttribute('transform', `translate(${noteX}, ${y})`);
 
         // Stem direction: steps >= 8 (middle line and above) stem points down; below middle line points up
+        const stemX = 15 * scale;
+        const stemLength = 64 * scale;
         if (state.step >= 8) {
-          dom.svgNoteStem.setAttribute('x1', '-12');
+          dom.svgNoteStem.setAttribute('x1', String(-stemX));
           dom.svgNoteStem.setAttribute('y1', '2');
-          dom.svgNoteStem.setAttribute('x2', '-12');
-          dom.svgNoteStem.setAttribute('y2', '48');
+          dom.svgNoteStem.setAttribute('x2', String(-stemX));
+          dom.svgNoteStem.setAttribute('y2', String(stemLength));
         } else {
-          dom.svgNoteStem.setAttribute('x1', '12');
+          dom.svgNoteStem.setAttribute('x1', String(stemX));
           dom.svgNoteStem.setAttribute('y1', '-2');
-          dom.svgNoteStem.setAttribute('x2', '12');
-          dom.svgNoteStem.setAttribute('y2', '-48');
+          dom.svgNoteStem.setAttribute('x2', String(stemX));
+          dom.svgNoteStem.setAttribute('y2', String(-stemLength));
         }
 
         // Accidental glyph next to notehead
@@ -1214,47 +1718,49 @@
         }
 
         // Update floating note tag on staff
-        dom.svgNoteTagText.textContent = `${pitch.noteName} • ${pitch.solfege}`;
+        dom.svgNoteTagText.textContent = `${primaryNoteName(pitch)} • ${secondaryNoteName(pitch)}`;
 
         // Update Top Readout Card & Play Button
-        dom.staffClefLabel.textContent = CLEF_CONFIG[state.clef].name;
-        dom.readoutNoteName.textContent = pitch.noteName;
-        dom.readoutSolfege.textContent = pitch.solfege;
-        dom.readoutVoiceBadge.textContent = pitch.voicePart;
+        dom.staffClefLabel.textContent = clefRangeName(state.clef);
+        const primaryName = primaryNoteName(pitch);
+        dom.readoutNoteName.textContent = primaryName;
+        // Long Russian names (соль♯5) need a smaller badge font.
+        const nameLength = primaryName.length;
+        dom.readoutNoteName.style.fontSize = nameLength > 5 ? '14px' : (nameLength > 4 ? '16px' : '');
+        dom.readoutSolfege.textContent = secondaryNoteName(pitch);
+        dom.readoutVoiceBadge.textContent = t(pitch.voiceKey);
         dom.readoutKeyStatus.textContent = pitch.accStatusText;
-        dom.readoutFreq.textContent = `${pitch.frequency.toFixed(1)} Hz`;
+        dom.readoutFreq.textContent = fmtFrequency(pitch.frequency);
         dom.readoutMidi.textContent = `MIDI ${pitch.midi}`;
 
-        dom.playBtnNoteLabel.textContent = pitch.noteName;
-        dom.playBtnSolfegeLabel.textContent = `${pitch.solfege} • ${pitch.frequency.toFixed(1)} Hz`;
-        dom.headerHzBadge.textContent = `${state.a4Hz}Hz`;
+        dom.playBtnNoteLabel.textContent = primaryNoteName(pitch);
+        dom.playBtnSolfegeLabel.textContent = `${secondaryNoteName(pitch)} • ${fmtFrequency(pitch.frequency)}`;
+        dom.headerHzBadge.textContent = fmtHzShort(state.a4Hz);
       }
 
       function updateControlHighlights() {
-        // Clef buttons
-        document.querySelectorAll('.clef-btn').forEach(btn => {
-          const active = btn.getAttribute('data-clef') === state.clef;
-          btn.className = `clef-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition flex flex-col items-center justify-center ${
-            active ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
-          }`;
-        });
-
         // Accidental buttons
         document.querySelectorAll('.acc-btn').forEach(btn => {
           const active = String(btn.getAttribute('data-acc')) === String(state.accidentalMode);
-          btn.className = `acc-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
+          btn.className = `acc-btn flex-1 h-8 py-1 rounded-lg text-[11px] font-bold transition flex items-center justify-center ${
             active ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
           }`;
         });
 
-        // Timbre buttons
-        document.querySelectorAll('.timbre-btn').forEach(btn => {
-          const active = btn.getAttribute('data-timbre') === state.timbre;
-          btn.className = `timbre-btn flex-1 py-1.5 rounded-lg text-[11px] font-bold transition ${
-            active ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
+        // Language buttons
+        const langEnBtn = document.getElementById('btnLangEn');
+        const langRuBtn = document.getElementById('btnLangRu');
+        if (langEnBtn && langRuBtn) {
+          langEnBtn.className = `lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
+            state.lang === 'en' ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
           }`;
-        });
+          langRuBtn.className = `lang-btn flex-1 py-1.5 rounded-lg text-xs font-bold transition ${
+            state.lang === 'ru' ? 'bg-indigo-600 text-white shadow-sm' : 'opacity-75 hover:opacity-100'
+          }`;
+        }
 
+        if (dom.selectClef) dom.selectClef.value = state.clef;
+        if (dom.selectTimbre) dom.selectTimbre.value = state.timbre;
         dom.selectKeySig.value = state.keySignature;
       }
 
@@ -1267,7 +1773,7 @@
         if (state.savedNotes.length === 0) {
           const emptySpan = document.createElement('span');
           emptySpan.className = 'text-[11px] opacity-50 italic py-1';
-          emptySpan.textContent = 'Tap "+ Pin Note" to save your repertoire starting pitches';
+          emptySpan.textContent = t('setlist.empty');
           dom.savedNotesContainer.appendChild(emptySpan);
           return;
         }
@@ -1276,11 +1782,14 @@
           const chip = document.createElement('div');
           chip.className = 'no-touch-action flex items-center rounded-lg theme-subtle border border-indigo-500/20 overflow-hidden shrink-0 select-none';
 
+          const itemPitch = computePitchData(item.clef, item.step, item.acc, item.key || 'C');
+          const displayLabel = primaryNoteName(itemPitch);
+
           // Main touch button on chip (loads note & triggers tap/hold audio)
           const playPart = document.createElement('button');
           playPart.type = 'button';
-          playPart.className = 'px-2.5 py-1 text-xs font-bold hover:bg-indigo-600 hover:text-white transition flex items-center gap-1 cursor-pointer';
-          playPart.innerHTML = `<span>${item.label}</span>`;
+          playPart.className = 'px-2 py-1 text-xs font-bold hover:bg-indigo-600 hover:text-white transition flex items-center gap-1 cursor-pointer';
+          playPart.textContent = displayLabel;
 
           playPart.addEventListener('pointerdown', (e) => {
             e.preventDefault();
@@ -1303,7 +1812,7 @@
           const delBtn = document.createElement('button');
           delBtn.type = 'button';
           delBtn.className = 'px-1.5 py-1 text-[10px] opacity-50 hover:opacity-100 hover:bg-red-500/20 hover:text-red-400 transition';
-          delBtn.setAttribute('aria-label', `Remove ${item.label}`);
+          delBtn.setAttribute('aria-label', t('setlist.removeAria', { note: displayLabel }));
           delBtn.textContent = '✕';
           delBtn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -1323,7 +1832,7 @@
        * ========================================================================= */
       function getStepFromPointerEvent(e) {
         const rect = dom.staffSvg.getBoundingClientRect();
-        const scaleY = 280 / rect.height;
+        const scaleY = SVG_HEIGHT / rect.height;
         const svgY = (e.clientY - rect.top) * scaleY;
         return yToStep(svgY);
       }
@@ -1383,15 +1892,13 @@
       dom.btnBigPlay.addEventListener('pointercancel', endNotePress);
       dom.btnBigPlay.addEventListener('pointerleave', endNotePress);
 
-      // Clef Selector Buttons
-      document.querySelectorAll('.clef-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.clef = btn.getAttribute('data-clef');
-          updateControlHighlights();
-          renderClefAndKeySignature();
-          renderActiveNoteAndReadout();
-          persistState();
-        });
+      // Clef Dropdown
+      dom.selectClef.addEventListener('change', () => {
+        state.clef = dom.selectClef.value;
+        updateControlHighlights();
+        renderClefAndKeySignature();
+        renderActiveNoteAndReadout();
+        persistState();
       });
 
       // Accidental Selector Buttons
@@ -1414,21 +1921,20 @@
         persistState();
       });
 
-      // Timbre Selector Buttons
-      document.querySelectorAll('.timbre-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.timbre = btn.getAttribute('data-timbre');
-          updateControlHighlights();
-          persistState();
-        });
+      // Timbre Dropdown
+      dom.selectTimbre.addEventListener('change', () => {
+        state.timbre = dom.selectTimbre.value;
+        updateControlHighlights();
+        persistState();
       });
 
       // Pin Current Note to Rehearsal Setlist
       document.getElementById('btnSaveNote').addEventListener('click', () => {
         const pitch = computePitchData(state.clef, state.step, state.accidentalMode, state.keySignature);
-        // Avoid duplicate consecutive pins
+        // Avoid duplicate pins of the same note, clef, key and accidental
         const exists = state.savedNotes.some(
-          n => n.label === pitch.noteName && n.clef === state.clef && n.step === state.step
+          n => n.clef === state.clef && n.step === state.step &&
+            String(n.acc) === String(state.accidentalMode) && (n.key || 'C') === state.keySignature
         );
         if (!exists) {
           if (state.savedNotes.length >= 8) state.savedNotes.shift();
@@ -1479,11 +1985,62 @@
 
       function updateTuningModalUI() {
         sliderA4.value = String(state.a4Hz);
-        tuningModalVal.textContent = `${state.a4Hz} Hz${state.a4Hz === 440 ? ' (Standard)' : ''}`;
+        const standard = state.a4Hz === 440 ? ` (${t('tuning.standard')})` : '';
+        tuningModalVal.textContent = `${state.a4Hz} ${state.lang === 'ru' ? 'Гц' : 'Hz'}${standard}`;
         const volPct = Math.round(state.volume * 100);
         sliderVolume.value = String(volPct);
         volumeModalVal.textContent = `${volPct}%`;
       }
+
+      /* =========================================================================
+       * 8b. LANGUAGE SWITCHING
+       * ========================================================================= */
+      function applyLanguage() {
+        document.documentElement.lang = state.lang;
+        document.title = t('app.docTitle');
+        const metaDesc = document.querySelector('meta[name="description"]');
+        if (metaDesc) metaDesc.setAttribute('content', t('app.description'));
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          el.textContent = t(el.getAttribute('data-i18n'));
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(el => {
+          el.innerHTML = t(el.getAttribute('data-i18n-html'));
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+          el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+          el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
+        });
+
+        const langLabel = document.getElementById('langBtnLabel');
+        if (langLabel) langLabel.textContent = state.lang === 'ru' ? 'РУ' : 'EN';
+        const versionLabel = document.getElementById('appVersionLabel');
+        if (versionLabel) versionLabel.textContent = `v${APP_VERSION}`;
+
+        updateControlHighlights();
+        updateTuningModalUI();
+        updateInstallUi();
+        updateFullscreenUi();
+        renderClefAndKeySignature();
+        renderActiveNoteAndReadout();
+        renderSavedNotesBar();
+      }
+
+      function setLanguage(lang) {
+        if (lang !== 'en' && lang !== 'ru') return;
+        if (state.lang === lang) return;
+        state.lang = lang;
+        persistState();
+        applyLanguage();
+      }
+
+      document.getElementById('btnLang').addEventListener('click', () => {
+        setLanguage(state.lang === 'en' ? 'ru' : 'en');
+      });
+      document.getElementById('btnLangEn').addEventListener('click', () => setLanguage('en'));
+      document.getElementById('btnLangRu').addEventListener('click', () => setLanguage('ru'));
 
       document.getElementById('btnTuningDrawer').addEventListener('click', () => {
         updateTuningModalUI();
@@ -1539,18 +2096,63 @@
       function updateInstallUi() {
         const installed = isStandalone();
         btnInstall.style.display = installed ? 'none' : '';
+        installBtnLabel.textContent = t('header.installShort');
         if (deferredInstallPrompt) {
-          installBtnLabel.textContent = 'Install';
-          btnInstallModalLabel.textContent = 'Install Choir Pitch Pipe';
+          btnInstallModalLabel.textContent = t('install.button');
           btnInstallModal.style.display = '';
-          installHelpText.textContent = 'Tap the button to install. The app gets its own icon on your home screen and opens full-screen, like a native app.';
+          installHelpText.textContent = t('install.helpPrompt');
         } else {
           btnInstallModal.style.display = 'none';
-          installHelpText.textContent = installed
-            ? 'This app is already installed. It works offline any time from your home screen.'
-            : 'No automatic install prompt is available right now. Use the manual steps below (Chrome on Android needs the page served over https://).';
+          installHelpText.textContent = installed ? t('install.helpInstalled') : t('install.helpManual');
         }
       }
+
+      /* Fullscreen for the browser version. Installed PWAs are already
+         standalone, so the button is hidden there. */
+      function fullscreenSupported() {
+        const el = document.documentElement;
+        return !!(el.requestFullscreen || el.webkitRequestFullscreen);
+      }
+
+      function updateFullscreenUi() {
+        if (!dom.btnFullscreen) return;
+        const hidden = isStandalone() || !fullscreenSupported();
+        dom.btnFullscreen.style.display = hidden ? 'none' : '';
+        if (hidden) return;
+        const active = !!(document.fullscreenElement || document.webkitFullscreenElement);
+        if (dom.iconExpand) dom.iconExpand.classList.toggle('hidden', active);
+        if (dom.iconCollapse) dom.iconCollapse.classList.toggle('hidden', !active);
+        const label = t(active ? 'header.exitFullscreen' : 'header.fullscreen');
+        dom.btnFullscreen.setAttribute('aria-label', label);
+        dom.btnFullscreen.setAttribute('title', label);
+      }
+
+      async function toggleFullscreen() {
+        try {
+          const doc = document;
+          const el = document.documentElement;
+          if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+            if (doc.exitFullscreen) await doc.exitFullscreen();
+            else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+          } else if (el.requestFullscreen) {
+            await el.requestFullscreen();
+          } else if (el.webkitRequestFullscreen) {
+            el.webkitRequestFullscreen();
+          }
+        } catch (err) {}
+        updateFullscreenUi();
+        scheduleStaffResize();
+      }
+
+      dom.btnFullscreen.addEventListener('click', toggleFullscreen);
+      document.addEventListener('fullscreenchange', () => {
+        updateFullscreenUi();
+        scheduleStaffResize();
+      });
+      document.addEventListener('webkitfullscreenchange', () => {
+        updateFullscreenUi();
+        scheduleStaffResize();
+      });
 
       function openOfflineModal() {
         updateInstallUi();
@@ -1565,6 +2167,7 @@
 
       async function promptInstall() {
         if (!deferredInstallPrompt) {
+          if (!modalTuning.classList.contains('hidden')) closeTuningModal();
           openOfflineModal();
           return;
         }
@@ -1614,10 +2217,22 @@
       // Initialize App on Load
       loadSavedState();
       applyTheme();
-      updateControlHighlights();
-      renderClefAndKeySignature();
-      renderActiveNoteAndReadout();
-      renderSavedNotesBar();
+      applyLanguage();
+      updateStaffGeometry();
+
+      if (window.ResizeObserver) {
+        const staffObserver = new ResizeObserver(scheduleStaffResize);
+        staffObserver.observe(dom.staffTouchZone);
+      }
+      window.addEventListener('resize', scheduleStaffResize);
+      window.addEventListener('orientationchange', () => setTimeout(scheduleStaffResize, 250));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', scheduleStaffResize);
+      }
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(scheduleStaffResize);
+      }
+      requestAnimationFrame(() => updateStaffGeometry());
     })();
   </script>
 

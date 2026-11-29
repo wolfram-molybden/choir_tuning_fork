@@ -1,3 +1,7 @@
 # Local-only artifacts
 choir-pitch-pipe-pwa.zip
 choir-pitch-pipe.html
+
+# Icon design sources (the deployed PNGs live in icons/)
+icons/v1/
+icons/v2/
